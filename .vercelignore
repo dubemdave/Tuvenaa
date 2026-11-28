@@ -1,0 +1,11 @@
+# Only app source, assets, and build inputs are uploaded by the Vercel CLI.
+/*
+!/src
+!/public
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/postcss.config.mjs
+!/eslint.config.mjs
+!/next.config.*
+!/vercel.json

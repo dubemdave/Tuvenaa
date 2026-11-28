@@ -1,0 +1,42 @@
+.auth-main .auth-image-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: flex-end;
+  min-height: 30rem;
+}
+
+.auth-image-panel img { object-fit: cover; object-position: 66% center; }
+.auth-image-panel::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0b1020 0%, #0b1020b8 35%, transparent 75%);
+  content: "";
+}
+
+.auth-image-copy { position: relative; z-index: 1; }
+.auth-image-copy p { margin: 0; text-wrap: balance; }
+.auth-image-copy span { color: #c4a6ff; }
+.auth-description + .auth-form { margin-top: 1.3rem; }
+.auth-form .button:disabled { opacity: .6; cursor: not-allowed; }
+.form-status-error { color: #ffbaca; }
+.form-status-notice { color: var(--color-paper); }
+
+.policy-acceptance {
+  display: flex;
+  gap: .55rem;
+  align-items: flex-start;
+  color: #c2cbde;
+  font-size: .87rem;
+}
+
+.policy-acceptance input { flex: none; width: 1rem; height: 1rem; margin-top: .18rem; accent-color: var(--color-brand); }
+.policy-acceptance a { color: var(--lavender); text-decoration: underline; text-underline-offset: .16em; }
+
+.auth-single {
+  width: min(100%, 35rem);
+  margin-inline: auto;
+  border: 1px solid #493763;
+  border-radius: 1.2rem;
+  background: var(--color-panel);
+}
