@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeading, AdminNotice, AdminPager } from "@/components/admin-display";
+import { AdminStarterActivities } from "@/components/admin-starter-activities";
 import { requireAdministrator } from "@/lib/account/session";
 import { activities } from "@/lib/activities";
 import { readActivityPage } from "@/lib/activity-queries";
 import { activityTypeLabels, getActivityCategory } from "@/lib/activity-workflow";
 import { adminDate, adminPageSize, chooseFilter, type AdminSearchParams } from "@/lib/admin-display";
+import { starterLessons } from "@/lib/starter-activity-collection";
 
 export const metadata: Metadata = { title: "Manage Activities" };
 
@@ -25,6 +27,7 @@ export default async function AdminActivitiesPage({ searchParams }: { searchPara
     <>
       <AdminHeading title="Activities" description="Create drafts, review authorized content and manage publication."
         action={<Link className="button button-primary" href="/admin/activities/new">Create activity</Link>} />
+      <AdminStarterActivities lessons={Object.entries(starterLessons).map(([key, lesson]) => ({ key, title: lesson.title }))} />
       <form className="admin-panel admin-filters" method="get" action="/admin/activities">
         <label>Publication status<select name="status" defaultValue={status}>
           <option value="all">All states</option><option value="draft">Draft</option>

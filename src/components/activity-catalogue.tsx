@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Clapperboard, Headphones } from "lucide-react";
 import { Suspense } from "react";
 import { activities } from "@/lib/activities";
 import { loadActivityCatalogue } from "@/lib/activity-queries";
@@ -18,7 +19,7 @@ export function ActivityCatalogue({ items, selected, failed, page, hasNext }: {
   const path = selected ? `/dashboard/activities/${selected}` : "/dashboard/activities";
   return (
     <section className="portal-section" aria-labelledby="activity-library">
-      <h2 id="activity-library">Activity library</h2>
+      <h2 id="activity-library">{selected === "music" ? "Listening library" : selected === "video" ? "Video library" : "Activity library"}</h2>
       <nav className="activity-filters" aria-label="Filter by activity category">
         <Link className="button button-outline" href="/dashboard/activities" aria-current={!selected ? "page" : undefined}>All categories</Link>
         {activities.map(({ id, title }) => (
@@ -32,6 +33,11 @@ export function ActivityCatalogue({ items, selected, failed, page, hasNext }: {
           : <div className="activity-list">
             {items.map((item) => (
               <article key={item.id} className="portal-panel activity-list-card">
+                {(item.activity_type === "audio" || item.activity_type === "video") && (
+                  <div className={`activity-media-cover activity-cover-${item.activity_type}`} aria-hidden="true">
+                    {item.activity_type === "audio" ? <Headphones size={28} /> : <Clapperboard size={28} />}
+                  </div>
+                )}
                 <p className="activity-meta">{activityTypeLabels[item.activity_type]} · {item.estimated_minutes} min</p>
                 <h3>{item.title}</h3>
                 {item.is_demo && <p className="activity-demo">Demonstration activity</p>}
@@ -40,7 +46,9 @@ export function ActivityCatalogue({ items, selected, failed, page, hasNext }: {
                   <p className="activity-points">Included with Premium · {item.reward_points} TP for verified completion</p>
                 ) : <ActivityServiceNotice item={item} />}
                 <Link className="button button-outline" href={`/dashboard/activities/${item.id}`}>
-                  {item.available && !item.service_payment_required ? "Open activity" : "View details"}<span className="sr-only"> {item.title}</span>
+                  {item.available && !item.service_payment_required
+                    ? item.activity_type === "audio" ? "Listen and try" : item.activity_type === "video" ? "Watch and try" : "Open activity"
+                    : "View details"}<span className="sr-only"> {item.title}</span>
                 </Link>
               </article>
             ))}

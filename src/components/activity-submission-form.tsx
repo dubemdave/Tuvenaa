@@ -4,6 +4,18 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { QuizQuestion } from "@/lib/supabase/database";
 
+function MemoryCue({ cue }: { cue: string }) {
+  const [stage, setStage] = useState<"ready" | "study" | "recall">("ready");
+  return (
+    <div className="activity-memory">
+      <p aria-live="polite">{stage === "study" ? cue : stage === "recall" ? "Pattern hidden. Choose your answer." : "Study the pattern, then hide it and answer from memory."}</p>
+      <button className="button button-outline" type="button" onClick={() => setStage(stage === "study" ? "recall" : "study")}>
+        {stage === "study" ? "Hide pattern" : "Show pattern"}
+      </button>
+    </div>
+  );
+}
+
 export function ActivitySubmissionForm({ activityId, revision, questions, retry }: {
   activityId: string; revision: number; questions: QuizQuestion[]; retry: boolean;
 }) {
@@ -20,8 +32,15 @@ export function ActivitySubmissionForm({ activityId, revision, questions, retry 
     if (busy.current || locked) return;
     const fields = new FormData(event.currentTarget);
     const response = questions.length
-      ? { choices: questions.map((_, index) => Number(fields.get(`question-${index}`))) }
+      ? { choices: questions.map(({ interaction }, index) => {
+        const value = String(fields.get(`question-${index}`) ?? "");
+        return interaction === "entry" ? value.trim() : value === "" ? -1 : Number(value);
+      }) }
       : { text: String(fields.get("response") ?? "").trim() };
+    if ("choices" in response && response.choices?.some((choice) => choice === "" || choice === -1)) {
+      setResult({ error: true, message: "Answer every question before submitting." });
+      return;
+    }
     requestId.current ??= crypto.randomUUID();
     busy.current = true;
     setPending(true);
@@ -58,14 +77,23 @@ export function ActivitySubmissionForm({ activityId, revision, questions, retry 
       <p className="activity-meta">{pending ? "Submitting…" : started ? "In progress" : retry ? "Ready to try again" : "Not started"}</p>
       <fieldset disabled={pending || locked} className="activity-form-fields">
         <legend className="sr-only">Activity response</legend>
-        {questions.length ? questions.map(({ prompt, choices }, questionIndex) => (
+        {questions.length ? questions.map(({ prompt, choices, interaction, cue }, questionIndex) => (
           <fieldset key={questionIndex} className="activity-question">
             <legend>{prompt}</legend>
-            {choices.map((choice, choiceIndex) => (
-              <label key={choiceIndex}>
-                <input type="radio" name={`question-${questionIndex}`} value={choiceIndex} required /> <span>{choice}</span>
+            {interaction === "entry" ? (
+              <label className="field activity-entry">
+                <span>Your answer</span><input name={`question-${questionIndex}`} required maxLength={300} autoComplete="off" />
               </label>
-            ))}
+            ) : <>
+              {interaction === "memory" && cue && <MemoryCue cue={cue} />}
+              <div className={interaction === "pictures" || interaction === "memory" ? "activity-picture-choices" : "activity-choices"}>
+                {choices.map((choice, choiceIndex) => (
+                  <label key={choiceIndex}>
+                    <input type="radio" name={`question-${questionIndex}`} value={choiceIndex} required /> <span>{choice}</span>
+                  </label>
+                ))}
+              </div>
+            </>}
           </fieldset>
         )) : (
           <div className="field">

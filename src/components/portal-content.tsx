@@ -1,6 +1,5 @@
 import { Check, Gem, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { serviceFeeDisclosure } from "@/lib/activities";
 import { membership } from "@/lib/site-content";
 import type { MembershipStatus } from "@/lib/supabase/database";
 
@@ -39,11 +38,10 @@ export function PortalMembership({ current, suspended = false, overview = false,
         <ul>
           {membership.benefits.map((benefit) => <li key={benefit}><Check size={17} aria-hidden="true" />{benefit}</li>)}
         </ul>
-        <p className="membership-service-note">{serviceFeeDisclosure} <Link href="/dashboard/activities">View service fees</Link></p>
         {overview ? (
-          <Link className="button button-primary" href="/dashboard/membership">{current === "free" ? "Upgrade membership" : "View membership"}</Link>
+          <Link className="button button-primary" href="/dashboard/membership">{current === "free" ? "Activate membership" : "View membership"}</Link>
         ) : current === "free" && !suspended ? (
-          <Link className="button button-primary" href="/dashboard/membership/checkout">View checkout</Link>
+          <Link className="button button-primary" href="/dashboard/membership/checkout">Activate membership</Link>
         ) : null}
       </div>
     </section>

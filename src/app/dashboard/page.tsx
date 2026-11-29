@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, CheckCircle2, Gem, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Gem, Gift, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PortalCategories } from "@/components/portal-categories";
@@ -13,14 +13,17 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const { profile, access, supabase, user, testPremium } = await requireAccount();
-  const [statistics, completions, points] = await Promise.all([
+  const [statistics, completions, points, welcome] = await Promise.all([
     supabase.rpc("get_activity_dashboard"),
     supabase.from("activity_completions").select("id,activity_title,points_awarded,completed_at").eq("user_id", user.id)
       .order("completed_at", { ascending: false }).order("id", { ascending: false }).limit(5),
     supabase.from("tune_point_events").select("event_key,points,transaction_type,created_at").eq("user_id", user.id)
       .order("created_at", { ascending: false }).order("event_key", { ascending: false }).limit(6),
+    supabase.from("tune_point_events").select("points").eq("user_id", user.id)
+      .eq("event_key", "welcome").eq("transaction_type", "welcome").maybeSingle(),
   ]);
   const number = new Intl.NumberFormat("en-NG");
+  const welcomePoints = welcome.error ? null : (welcome.data?.points ?? null);
   const metrics = [
     { label: "Membership", value: membershipLabel(access.membership, Boolean(access.membership_suspended_at), testPremium), icon: Gem },
     { label: "TunePoints", value: number.format(access.tune_points), icon: Sparkles },
@@ -35,7 +38,15 @@ export default async function DashboardPage() {
           <p className="portal-eyebrow"><span /> Your Tuvenaa account</p>
           <h1 id="welcome-title">Welcome, <span>{profile.full_name}.</span></h1>
           <p>See your membership and activity progress, and explore what’s coming to Tuvenaa.</p>
-          <Link href="/dashboard/profile" className="button button-outline">View profile</Link>
+          <div className="portal-welcome-reward">
+            <span className="category-icon violet"><Gift size={23} aria-hidden="true" /></span>
+            <div className="portal-welcome-reward-copy">
+              <h2>{welcomePoints === null ? "Your rewards" : "One-time welcome bonus"}</h2>
+              {welcomePoints !== null && <strong>{number.format(welcomePoints)} TunePoints</strong>}
+              <small>{welcome.error ? "The welcome bonus could not be loaded." : "Virtual reward points"}</small>
+            </div>
+            <Link href="/dashboard/rewards" className="button button-outline">View rewards <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          </div>
         </div>
       </section>
 

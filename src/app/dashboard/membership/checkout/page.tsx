@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, Gem, ShieldCheck } from "lucide-react";
 import { PortalHeading, TunePointsNotice } from "@/components/portal-content";
 import { requireAccount } from "@/lib/account/session";
-import { serviceFeeDisclosure } from "@/lib/activities";
 import { checkoutPath, checkoutReturnPath, paymentStatusLabels } from "@/lib/payments/model";
 import { canStartCheckout, paymentHistoryMode, paymentSettings } from "@/lib/payments/server";
 import { membership } from "@/lib/site-content";
@@ -23,7 +22,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Link className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white" href="/dashboard/membership"><ArrowLeft size={16} aria-hidden="true" /> Back to membership</Link>
-      <PortalHeading title="Make more of Tuvenaa.">Unlock eligible Premium activities with a single membership payment.</PortalHeading>
+      <PortalHeading title="Make more of Tuvenaa.">This payment covers Premium membership. Individual service fees are listed with each service and are charged separately when booking is available.</PortalHeading>
       <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
         <section className="portal-panel portal-payment-card portal-payment-summary" aria-labelledby="premium-checkout-heading">
           <span className="category-icon violet"><Gem size={22} aria-hidden="true" /></span>
@@ -38,7 +37,6 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
           <ShieldCheck className="text-emerald-300" size={24} aria-hidden="true" />
           <h2 id="payment-heading" className="mt-4 text-xl font-semibold text-white">{test ? "Paystack test checkout" : "Paystack checkout"}</h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">{test ? "Use Paystack’s hosted page with test payment details. No real money is collected. Verified payments unlock Premium in this test environment." : "Paystack processes your one-time Premium payment. Access is granted after verification."}</p>
-          <p className="mt-4 border-t border-white/10 pt-4 text-sm leading-relaxed text-slate-300">{serviceFeeDisclosure} <Link className="text-violet-300 underline underline-offset-4" href="/dashboard/activities">View service fees</Link></p>
           {notice === "unavailable" && <p role="status" className="mt-4 text-sm text-amber-200">Checkout could not start. Try again shortly or contact support.</p>}
           {enabled ? (
             <form action={`${checkoutPath}/start`} method="post" className="mt-6">

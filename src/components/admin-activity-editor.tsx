@@ -34,6 +34,7 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
   const archived = Boolean(initial?.archived_at);
   const quiz = draft.activity_type === "quiz";
   const media = draft.activity_type === "audio" || draft.activity_type === "video";
+  const supportsQuestions = quiz || media;
   const category = activities.find((entry) => entry.id === draft.category_id);
 
   function update<K extends keyof ActivityDraft>(name: K, value: ActivityDraft[K]) {
@@ -46,7 +47,7 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
 
   function selectType(value: ActivityType) {
     setDraft((current) => ({ ...current, activity_type: value,
-      passing_percent: value === "quiz" ? current.passing_percent : 100,
+      passing_percent: value === "quiz" || value === "audio" || value === "video" ? current.passing_percent : 100,
       ...(current.media_type?.startsWith(`${value}/`) ? {} : { media_key: null, media_type: null }),
     }));
     setFile(null);
@@ -67,8 +68,9 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
         operation: "save", activityId: initial?.id ?? null,
         activity: {
           ...draft,
-          questions: quiz ? questions.map(({ prompt, choices }) => ({ prompt, choices })) : [],
-          answer_key: quiz ? questions.map(({ answer }) => answer) : [],
+          questions: supportsQuestions ? questions.map(({ prompt, choices, interaction, cue }) => ({ prompt, choices, interaction, cue })) : [],
+          answer_key: supportsQuestions ? questions.map(({ answer }) => answer) : [],
+          passing_percent: supportsQuestions && questions.length ? draft.passing_percent : 100,
           expected_revision: initial?.revision,
         },
       });
@@ -133,17 +135,30 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
           <label>Description<textarea rows={3} required minLength={3} maxLength={800} value={draft.description} onChange={(event) => update("description", event.target.value)} /></label>
           <label>Detailed instructions<textarea rows={6} required minLength={3} maxLength={12000} value={draft.instructions} onChange={(event) => update("instructions", event.target.value)} /></label>
           <label>Completion requirements<textarea rows={3} maxLength={1200} value={draft.completion_requirements ?? ""} onChange={(event) => update("completion_requirements", event.target.value)} />
-            <small>{quiz ? "Explain what the customer needs to complete." : "Explain how the written response will be reviewed. If left blank, the instructions serve as review criteria."}</small>
+            <small>{supportsQuestions && questions.length ? "Explain what the customer needs to complete." : "Explain how the written response will be reviewed. If left blank, the instructions serve as review criteria."}</small>
           </label>
-          {quiz && (
+          {supportsQuestions && (
             <section className="admin-editor-group" aria-labelledby="quiz-editor-heading">
-              <h2 id="quiz-editor-heading">Quiz editor</h2>
-              <label>Passing score (%)<input type="number" min={1} max={100} required value={draft.passing_percent} onChange={(event) => update("passing_percent", Number(event.target.value))} /></label>
+              <h2 id="quiz-editor-heading">Challenge questions</h2>
+              {media && <p className="admin-muted">Add questions for automatic assessment. Media activities without questions use the written review workflow.</p>}
+              {(quiz || questions.length > 0) && <label>Passing score (%)<input type="number" min={1} max={100} required value={draft.passing_percent} onChange={(event) => update("passing_percent", Number(event.target.value))} /></label>}
               {questions.map((question, index) => (
                 <fieldset key={question.key} className="admin-quiz-question">
                   <legend>Question {index + 1}</legend>
                   <label>Question text<input required maxLength={500} value={question.prompt} onChange={(event) => updateQuestion(question.key, { prompt: event.target.value })} /></label>
-                  {question.choices.map((choice, choiceIndex) => (
+                  <label>Answer format<select value={question.interaction ?? "choice"} onChange={(event) => {
+                    const value = event.target.value;
+                    const interaction = value === "entry" || value === "pictures" || value === "memory" ? value : undefined;
+                    if (interaction === "entry") updateQuestion(question.key, { interaction, choices: [question.choices[question.answer] ?? ""], answer: 0 });
+                    else updateQuestion(question.key, { interaction, choices: question.choices.length === 1 ? [...question.choices, ""] : question.choices });
+                  }}>
+                    <option value="choice">Multiple choice</option><option value="entry">Typed answer</option>
+                    <option value="pictures">Picture choices</option><option value="memory">Memory pattern</option>
+                  </select></label>
+                  {question.interaction === "memory" && <label>Pattern to study<input required maxLength={300} value={question.cue ?? ""}
+                    onChange={(event) => updateQuestion(question.key, { cue: event.target.value })} /></label>}
+                  {question.interaction === "entry" ? <label>Expected answer<input required maxLength={300} value={question.choices[0] ?? ""}
+                    onChange={(event) => updateQuestion(question.key, { choices: [event.target.value], answer: 0 })} /></label> : <>{question.choices.map((choice, choiceIndex) => (
                     <div className="admin-option" key={choiceIndex}>
                       <label>Option {choiceIndex + 1}<input required maxLength={300} value={choice} onChange={(event) => updateQuestion(question.key, {
                         choices: question.choices.map((value, current) => current === choiceIndex ? event.target.value : value),
@@ -156,8 +171,9 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
                   <label>Correct answer<select value={question.answer} onChange={(event) => updateQuestion(question.key, { answer: Number(event.target.value) })}>
                     {question.choices.map((choice, choiceIndex) => <option key={choiceIndex} value={choiceIndex}>Option {choiceIndex + 1}{choice ? ` · ${choice}` : ""}</option>)}
                   </select></label>
+                  </>}
                   <div className="admin-actions">
-                    <button type="button" className="button button-outline" disabled={question.choices.length >= 6} onClick={() => updateQuestion(question.key, { choices: [...question.choices, ""] })}>Add option</button>
+                    {question.interaction !== "entry" && <button type="button" className="button button-outline" disabled={question.choices.length >= 6} onClick={() => updateQuestion(question.key, { choices: [...question.choices, ""] })}>Add option</button>}
                     <button type="button" className="button button-outline" onClick={() => setQuestions((current) => current.filter((item) => item.key !== question.key))}>Remove question {index + 1}</button>
                   </div>
                 </fieldset>
@@ -212,11 +228,12 @@ export function AdminActivityEditor({ initial }: { initial?: SavedActivity }) {
         {draft.completion_requirements && <p className="activity-instructions">{draft.completion_requirements}</p>}
         {preview && previewUrl && draft.activity_type === "audio" && <audio controls preload="none" src={previewUrl} />}
         {preview && previewUrl && draft.activity_type === "video" && <video controls preload="none" playsInline src={previewUrl} />}
-        {quiz && <>
+        {supportsQuestions && questions.length > 0 && <>
           <p>Pass mark: {draft.passing_percent}%</p>
           {questions.map((question) => <fieldset key={question.key} className="activity-question" disabled>
             <legend>{question.prompt || "Untitled question"}</legend>
-            {question.choices.map((choice, index) => <label className="admin-checkbox" key={index}><input type="radio" /> <span>{choice || `Option ${index + 1}`}</span></label>)}
+            {question.interaction === "memory" && <p>{question.cue}</p>}
+            {question.interaction === "entry" ? <label>Your answer<input /></label> : question.choices.map((choice, index) => <label className="admin-checkbox" key={index}><input type="radio" /> <span>{choice || `Option ${index + 1}`}</span></label>)}
           </fieldset>)}
         </>}
       </section>

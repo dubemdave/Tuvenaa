@@ -77,7 +77,39 @@
 .portal-welcome h1, .portal-heading h1 { margin-top: .45rem; font-size: clamp(2.35rem, 5vw, 4.25rem); font-weight: 750; line-height: 1.03; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .portal-welcome h1 span { color: #d1b3ff; }
 .portal-welcome p:not(.portal-eyebrow), .portal-heading p { margin-top: .7rem; max-width: 41ch; color: #c7d0e3; }
-.portal-welcome .button { margin-top: 1rem; }
+.portal-welcome-reward {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1.25rem;
+  padding: .85rem;
+  border: 1px solid #69539b;
+  border-radius: .95rem;
+  background: linear-gradient(120deg, #262047, #141a32);
+}
+.portal-welcome-reward .category-icon { flex: none; }
+.portal-welcome-reward-copy { display: grid; gap: .18rem; min-width: 0; }
+.portal-welcome-reward h2 { color: #e9defe; font-size: .85rem; font-weight: 650; }
+.portal-welcome-reward strong { color: #f8fafc; font-size: clamp(1.2rem, 2.7vw, 1.55rem); line-height: 1.2; }
+.portal-welcome-reward small { color: #bfc9dd; font-size: .77rem; }
+.portal-welcome-reward .button { min-height: 2.5rem; white-space: nowrap; }
+
+.activity-player { display: grid; gap: .65rem; width: min(100%, 44rem); }
+.activity-player audio { width: 100%; }
+.activity-player .activity-video { width: 100%; aspect-ratio: 16 / 9; background: #080b17; border-radius: .8rem; }
+.activity-media-cover { display: grid; place-items: center; min-height: 6rem; border-radius: .75rem; color: #e9defe; }
+.activity-cover-audio { background: linear-gradient(125deg, #33234d, #151b30); }
+.activity-cover-video { background: linear-gradient(125deg, #143c3c, #151b30); color: #b9f6e0; }
+.activity-choices, .activity-picture-choices { display: grid; gap: .5rem; }
+.activity-picture-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.activity-question .activity-picture-choices label { min-height: 3.6rem; padding: .65rem .8rem; border: 1px solid #585079; border-radius: .7rem; }
+.activity-question .activity-picture-choices label:has(input:checked) { border-color: #c4a4ff; background: #2e2349; }
+.activity-picture-choices span, .activity-memory p { overflow-wrap: anywhere; }
+.activity-memory { display: grid; justify-items: start; gap: .65rem; margin-bottom: .85rem; padding: .8rem; border-radius: .7rem; background: #242040; }
+.activity-entry input { width: min(100%, 23rem); }
 
 .portal-heading { padding-block: .45rem .3rem; }
 .portal-heading h1 { margin: 0; }

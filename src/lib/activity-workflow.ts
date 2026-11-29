@@ -68,7 +68,7 @@ export function parseActivityDraft(value: unknown): ActivityDraft | null {
       !isActivityType(activity_type) || !integer(reward_points, 0, 1000) || !integer(estimated_minutes, 1, 720) ||
       typeof available !== "boolean" || typeof service_payment_required !== "boolean" ||
       typeof is_demo !== "boolean" || typeof rights_confirmed !== "boolean" ||
-      !integer(passingPercent, 1, 100) || (activity_type !== "quiz" && passingPercent !== 100) ||
+      !integer(passingPercent, 1, 100) || (!["quiz", "audio", "video"].includes(activity_type) && passingPercent !== 100) ||
       (requirements != null && (typeof requirements !== "string" || requirements.trim().length > 1200)) ||
       (expected !== undefined && !integer(expected, 1, 2147483647)) ||
       !Array.isArray(questions) || !Array.isArray(answer_key)) return null;
@@ -79,18 +79,23 @@ export function parseActivityDraft(value: unknown): ActivityDraft | null {
 
   const parsedQuestions: ActivityDraft["questions"] = [];
   const parsedAnswers: number[] = [];
-  if (activity_type === "quiz") {
+  if (activity_type === "quiz" || ((activity_type === "audio" || activity_type === "video") && questions.length)) {
     if (questions.length < 1 || questions.length > 20 || answer_key.length !== questions.length) return null;
     for (const [index, question] of questions.entries()) {
-      if (!isObject(question) || !Array.isArray(question.choices) || question.choices.length < 2 || question.choices.length > 6) return null;
+      if (!isObject(question) || !Array.isArray(question.choices) || question.choices.length > 6) return null;
+      const { interaction } = question;
+      if (interaction !== undefined && interaction !== "entry" && interaction !== "pictures" && interaction !== "memory") return null;
+      if (question.choices.length < (interaction === "entry" ? 1 : 2)) return null;
       const prompt = text(question.prompt, 1, 500);
       const choices = question.choices.map((choice) => text(choice, 1, 300));
       const answer = answer_key[index];
+      const cue = interaction === "memory" ? text(question.cue, 1, 300) : null;
+      if (interaction === "memory" && !cue) return null;
       if (!prompt || !choices.every((choice): choice is string => choice !== null) || !integer(answer, 0, choices.length - 1)) return null;
-      parsedQuestions.push({ prompt, choices });
+      parsedQuestions.push({ prompt, choices, ...(interaction ? { interaction } : {}), ...(cue ? { cue } : {}) });
       parsedAnswers.push(answer);
     }
-  } else if (questions.length || answer_key.length) return null;
+  } else if (questions.length || answer_key.length || passingPercent !== 100) return null;
 
   return { category_id, title, description, instructions, activity_type, reward_points, estimated_minutes, available,
     service_payment_required, is_demo, rights_confirmed, media_key: mediaKey, media_type: mediaType,
@@ -102,7 +107,9 @@ export function parseSubmission(value: unknown): { requestId: string; revision: 
   if (!isObject(value) || !isUuid(value.requestId) || !integer(value.revision, 1, 2147483647) || !isObject(value.response)) return null;
   const { requestId, revision, response } = value;
   if (Array.isArray(response.choices) && response.choices.length >= 1 && response.choices.length <= 20 &&
-      response.choices.every((choice) => integer(choice, 0, 5))) return { requestId, revision, response: { choices: response.choices } };
+      response.choices.every((choice) => integer(choice, 0, 5) || text(choice, 1, 300) !== null)) {
+    return { requestId, revision, response: { choices: response.choices.map((choice) => typeof choice === "string" ? choice.trim() : choice) } };
+  }
   const submittedText = text(response.text, 1, 4000);
   return submittedText ? { requestId, revision, response: { text: submittedText } } : null;
 }

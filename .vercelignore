@@ -2,6 +2,11 @@
 /*
 !/src
 !/public
+!/content
+/content/*
+!/content/starter-activities
+/content/starter-activities/*
+!/content/starter-activities/media
 !/package.json
 !/package-lock.json
 !/tsconfig.json

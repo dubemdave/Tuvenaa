@@ -26,7 +26,7 @@ export default async function AdminSubmissionPage({ params }: { params: Promise<
         <section className="admin-panel admin-editor-group" aria-labelledby="submitted-response">
           <h2 id="submitted-response">Submitted response</h2>
           {"text" in response ? <p className="activity-instructions">{response.text}</p>
-            : <ol className="admin-response-choices">{response.choices.map((choice, index) => <li key={index}>Question {index + 1}: option {choice + 1}</li>)}</ol>}
+            : <ol className="admin-response-choices">{response.choices.map((choice, index) => <li key={index}>Question {index + 1}: {typeof choice === "number" ? `option ${choice + 1}` : choice}</li>)}</ol>}
         </section>
         <section className="admin-panel admin-editor-group" aria-labelledby="review-requirements">
           <h2 id="review-requirements">Completion requirements</h2>

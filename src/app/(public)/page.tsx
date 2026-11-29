@@ -93,7 +93,6 @@ export default function HomePage() {
             <ul>
               {membership.benefits.map((benefit) => <li key={benefit}><Check size={18} aria-hidden="true" />{benefit}</li>)}
             </ul>
-            <p className="membership-service-note">{serviceFeeDisclosure} <Link href="#activities">View service fees</Link></p>
             <Link className="button button-primary w-full" href="/register">Create an account</Link>
             <p className="price-note">Sign in to check membership and checkout availability.</p>
           </article>

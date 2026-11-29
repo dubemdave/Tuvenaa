@@ -4,8 +4,8 @@ export type ApplicationRole = "customer" | "administrator";
 export type MembershipStatus = "free" | "premium";
 export type ActivityType = "text" | "quiz" | "written" | "audio" | "video";
 export type SubmissionStatus = "submitted" | "under_review" | "rejected" | "completed";
-export type QuizQuestion = { prompt: string; choices: string[] };
-export type ActivityResponse = { text: string } | { choices: number[] };
+export type QuizQuestion = { prompt: string; choices: string[]; interaction?: "entry" | "pictures" | "memory"; cue?: string };
+export type ActivityResponse = { text: string } | { choices: (number | string)[] };
 export type ActivityContent = {
   instructions: string; questions: QuizQuestion[]; media_key: string | null; media_type: string | null;
   completion_requirements: string | null; passing_percent: number;
@@ -173,6 +173,7 @@ export type Database = {
         Returns: PaymentStatus | null;
       };
       save_activity: { Args: { p_activity: string | null; p_data: ActivityDraft }; Returns: string };
+      import_starter_activity: { Args: { p_key: string; p_data: ActivityDraft }; Returns: { id: string; created: boolean } };
       set_activity_publication: { Args: { p_activity: string; p_published: boolean }; Returns: string };
       get_activity_content: { Args: { p_activity: string }; Returns: ActivityContent | null };
       submit_activity: {

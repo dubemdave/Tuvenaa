@@ -2,16 +2,27 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ActivityCatalogueSection, ActivityServiceNotice } from "@/components/activity-catalogue";
 import { ActivitySubmissionForm } from "@/components/activity-submission-form";
+import { ActivityMediaPlayer } from "@/components/activity-media-player";
 import { PortalHeading, TunePointsNotice } from "@/components/portal-content";
-import { requirePremiumAccount } from "@/lib/account/session";
+import { requireAccount, requirePremiumAccount } from "@/lib/account/session";
 import { readActivityPage } from "@/lib/activity-queries";
 import { activityTypeLabels, getActivityCategory, isUuid, lagosDate, submissionLabels } from "@/lib/activity-workflow";
 
 export default async function ActivityPage({ params, searchParams }: {
   params: Promise<{ activity: string }>; searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  const { supabase, user } = await requirePremiumAccount();
   const { activity } = await params;
+  if (activity === "culture") {
+    await requireAccount();
+    return (
+      <>
+        <Link href="/dashboard/activities" className="back-link">Back to the activity library</Link>
+        <PortalHeading title="Chat Foreigners">Coming soon</PortalHeading>
+        <p className="portal-panel">Live conversation and booking are unavailable.</p>
+      </>
+    );
+  }
+  const { supabase, user } = await requirePremiumAccount();
   const category = getActivityCategory(activity);
   if (category) {
     const page = readActivityPage((await searchParams).page);
@@ -57,9 +68,10 @@ export default async function ActivityPage({ params, searchParams }: {
             <h2 id="activity-instructions">Instructions</h2>
             <p className="activity-instructions">{content.data.instructions}</p>
             {content.data.completion_requirements && <p className="activity-instructions"><strong>Completion requirements</strong><br />{content.data.completion_requirements}</p>}
-            {item.activity_type === "quiz" && <p>Pass mark: {content.data.passing_percent}%.</p>}
-            {media && item.activity_type === "audio" && <audio controls preload="metadata" src={media} aria-describedby="activity-instructions" />}
-            {media && item.activity_type === "video" && <video controls playsInline preload="metadata" src={media} aria-describedby="activity-instructions" />}
+            {media && (item.activity_type === "audio" || item.activity_type === "video") && (
+              <ActivityMediaPlayer source={media} type={item.activity_type} title={item.title} />
+            )}
+            {content.data.questions.length > 0 && <p>Pass mark: {content.data.passing_percent}%.</p>}
             {showForm && <ActivitySubmissionForm activityId={item.id} revision={item.revision} questions={content.data.questions} retry={Boolean(submission)} />}
           </section>
         )}

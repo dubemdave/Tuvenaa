@@ -29,7 +29,8 @@ export function PortalCategories({ membership, suspended = false }: { membership
             <h3>{title}</h3>
             <p>{description}</p>
             <p className="service-fee"><span>Service fee</span><strong>{fee}</strong></p>
-            {membership === "premium" && !suspended ? (
+            {id === "culture" ? <Link className="button button-outline portal-activity-action" href="/dashboard/activities/culture" aria-label="Chat Foreigners: Coming soon">Coming soon</Link>
+            : membership === "premium" && !suspended ? (
               <Link className="button button-outline portal-activity-action" href={`/dashboard/activities/${id}`} aria-label={`View activity: ${title}`}>View activity</Link>
             ) : (
               <button type="button" className="button button-outline portal-activity-action" aria-haspopup="dialog" aria-label={`View activity: ${title}`} onClick={(event) => {
@@ -61,10 +62,10 @@ export function PortalCategories({ membership, suspended = false }: { membership
             <p id="premium-dialog-state">{suspended ? "Access is temporarily suspended" : "Access locked — Premium members only"}</p>
             <p id="premium-dialog-description">{suspended
               ? `Access to ${selected} can resume when your existing membership is restored.`
-              : `Upgrade your account to access ${selected} and collect virtual TunePoints.`}</p>
+              : `Activate Premium membership to access eligible ${selected} activities and collect virtual TunePoints.`}</p>
             <div className="premium-dialog-actions">
               <Link className="button button-primary" href="/dashboard/membership" onClick={() => dialog.current?.close()}>
-                {suspended ? "View membership" : "Activate Now"}
+                {suspended ? "View membership" : "Activate membership"}
               </Link>
               <button ref={dismiss} type="button" className="button button-outline" onClick={() => dialog.current?.close()}>Maybe Later</button>
             </div>

@@ -1,8 +1,19 @@
 import { createServer } from "node:http";
 
 const webhookPath = "/api/paystack/webhook";
-const webhookOrigin = "http://127.0.0.1:3000";
-const port = 3098;
+const previewOrigin = process.env.TUVENAA_TEST_WEBHOOK_PREVIEW_ORIGIN?.trim();
+const previewBypass = process.env.TUVENAA_VERCEL_WEBHOOK_BYPASS_SECRET?.trim();
+let webhookOrigin = "http://127.0.0.1:3000";
+if (previewOrigin || previewBypass) {
+  if (!previewOrigin || !URL.canParse(previewOrigin) || !/^[\w-]{16,256}$/.test(previewBypass ?? "")) {
+    throw new Error("Provide an exact HTTPS Preview origin and a valid Vercel automation bypass secret.");
+  }
+  const url = new URL(previewOrigin);
+  if (url.protocol !== "https:" || url.origin !== previewOrigin) throw new Error("Configure the Preview HTTPS origin without a path or query.");
+  webhookOrigin = url.origin;
+}
+const port = Number(process.env.TUVENAA_TEST_WEBHOOK_RELAY_PORT ?? 3098);
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Choose a relay port between 1024 and 65535.");
 const maxBytes = 256 * 1024;
 
 function reply(response, status) {
@@ -29,6 +40,7 @@ const server = createServer({ requestTimeout: 10_000 }, async (request, response
       const value = request.headers[name];
       if (typeof value === "string") headers.set(name, value);
     }
+    if (previewBypass) headers.set("x-vercel-protection-bypass", previewBypass);
     const upstream = await fetch(webhookOrigin + webhookPath, {
       method: "POST",
       headers,

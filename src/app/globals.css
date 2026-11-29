@@ -68,14 +68,6 @@ p.service-fee {
 .service-fee span { color: #bbc6da; font-size: .78rem; }
 .service-fee strong { color: #a8f3d6; font-size: 1.05rem; font-weight: 750; }
 
-.membership-service-note {
-  margin-block: .75rem 1rem;
-  color: #d1cbdf;
-  font-size: .9rem;
-}
-
-.membership-service-note a { color: var(--lavender); text-decoration: underline; text-underline-offset: .17em; }
-
 .site-footer { border-top: 1px solid var(--line); background: #0d1222; }
 .footer-main, .footer-end { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; }
 .footer-main { padding-block: 1.8rem; }
