@@ -25,7 +25,8 @@ Keep public registration and real-money checkout closed until the owner approves
 
 - [x] Scope production Supabase Auth to the exact HTTPS origin and confirmation route. Enforce the 12-character password minimum, keep email confirmation required and keep provider signup closed. The [production Auth configuration](../../supabase/operations/production/supabase/config.jsonc) contains only the prelaunch settings managed here.
 - [x] Supabase reports that custom SMTP is enabled for Resend on `smtp.resend.com` port `465`, sent as Tuvenaa from `no-reply@tuvenaa.com`. The owner confirmed that Resend verified the sending domain.
-- [ ] Confirm **Click Tracking** is off in **Resend → Domains → tuvenaa.com → Configuration**. Leave auth links direct. Review SPF, DKIM and DMARC with the domain owner.
+- [x] The owner confirmed click and open tracking are off for `tuvenaa.com` in Resend.
+- [ ] Review SPF, DKIM and DMARC with the domain owner before launch.
 - [x] Saved the signup and recovery templates on `tuvenaa-prod`. Source HTML is in [the production templates directory](../../supabase/operations/production/supabase/templates). Both links open the confirmation page and require the customer to submit that page before the token is consumed.
   - Confirm signup — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
   - Reset password — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
@@ -33,7 +34,7 @@ Keep public registration and real-money checkout closed until the owner approves
 
 ### Controlled email acceptance
 
-1. Confirm tracking is off and the production release is bound to the intended Supabase project. The test uses one explicitly authorized mailbox and the private enrollment gate below. Verify that an unlisted address is refused before opening the test window. Keep checkout closed.
+1. Confirm the production release is bound to the intended Supabase project. The restricted Auth hook is enabled with an empty allowlist. Use only the owner-approved test mailbox. Verify that an unlisted address is refused before adding the approved mailbox. Keep checkout closed.
 2. Register once. Verify pre-confirmation sign-in fails. In Resend and the mailbox, verify one confirmation message arrived from `no-reply@tuvenaa.com` and the link goes directly to `https://tuvenaa.com/auth/confirm` with the signup type. Record only the host, path, type, delivery outcome and timestamps. Keep the token private.
 3. Open the page, confirm the email, sign in and verify a Free customer account with exactly one 20-TunePoint welcome award. Reload to check the session and verify the used confirmation link is rejected.
 4. Sign out and request recovery once for that mailbox. Verify delivery and the direct link with the recovery type. Set a new password privately, verify the old password fails and the new password works, check session persistence, and sign out. Verify reuse of the recovery link is rejected. Capture the Resend and Supabase Auth outcomes without copying links or credentials.
@@ -66,12 +67,12 @@ The Git-ignored `.env.vercel-production.local` on the setup machine holds the in
 
 ## 4. Private administrator enrollment
 
-The empty onboarding hook is installed on production. Database checks confirmed that it rejects an unknown address and that only the Auth service among application roles can call it. It has no active enrollment and is awaiting provider configuration.
+The empty onboarding hook is installed and attached to production Auth. Database checks confirmed that it rejects an unknown address and that only the Auth service among application roles can call it. It has no active enrollment. The approved authentication smoke-test account stays a customer.
 
 1. Verify SMTP first and confirm the client's identity through the existing owner channel. Keep the ordinary registration flags off while preparing enrollment. The client enters her own real profile, accepts the reviewed policies, creates her own password and confirms her own inbox.
-2. Run [production-onboarding.sql](../../supabase/operations/production-onboarding.sql) on `tuvenaa-prod` if the empty hook is not already installed. In **Authentication → Hooks**, enable **Before User Created** for `tuvenaa_prelaunch.before_user_created`. It denies registration by default. In the trusted SQL Editor run `insert into tuvenaa_prelaunch.signup_window (email, expires_at) values ('APPROVED_EMAIL', now() + interval '2 hours');` with the exact normalized email. No address goes in Git.
+2. Verify **Before User Created** is attached to `tuvenaa_prelaunch.before_user_created` in `tuvenaa-prod` before admitting the client. The [hook setup](../../supabase/operations/production-onboarding.sql) denies registration by default. In the trusted SQL Editor run `insert into tuvenaa_prelaunch.signup_window (email, expires_at) values ('APPROVED_EMAIL', now() + interval '2 hours');` with the exact normalized email. Keep the address out of Git.
 3. Set the app and provider signup flags only for the controlled enrollment window. Confirm that the provider rejects an address outside the window before sharing the exact registration URL privately through the owner. Keep Confirm email enabled. A dashboard-created password or a bare invite omits the profile and policy acceptance required by the signup trigger.
-4. After the client confirms her email, assign the administrator role only to the verified account UUID and exact email using the [existing provisioning statement](../../README.md#provision-the-initial-administrator). Have her sign in independently and open `/admin` and `/admin/payments`. Verify an ordinary customer cannot access either. Close app and provider signup again. Disable the Auth hook before removing its schema. Revoke the temporary administrator role in development only after successful handover and record the decision.
+4. After the client confirms her email, assign the administrator role only to the verified account UUID and exact email using the [existing provisioning statement](../../README.md#provision-the-initial-administrator). Have her sign in independently and open `/admin` and `/admin/payments`. Verify an ordinary customer cannot access either. Close app and provider signup again. Disable the Auth hook and remove the hook block from the prelaunch config before removing its schema. Revoke the temporary administrator role in development only after successful handover and record the decision.
 5. For public launch verify no prelaunch hook is enabled or left dangling, the account is email-confirmed, and approved production policies and support details are published. Turn on public registration only with launch approval.
 
 [Supabase Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)

@@ -6,6 +6,12 @@
     "enable_signup": false,
     "enable_anonymous_sign_ins": false,
     "minimum_password_length": 12,
+    "hook": {
+      "before_user_created": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/tuvenaa_prelaunch/before_user_created"
+      }
+    },
     "email": {
       "enabled": true,
       "enable_confirmations": true,
