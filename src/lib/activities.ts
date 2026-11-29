@@ -29,4 +29,4 @@ export const activities = [
   },
 ] as const;
 
-export const serviceFeeDisclosure = "Individual service fees are charged separately from the ₦6,500 one-time Premium membership. Service bookings and checkout are currently unavailable.";
+export const serviceFeeDisclosure = "Listed service prices are separate from Premium membership. Service booking is currently unavailable.";
