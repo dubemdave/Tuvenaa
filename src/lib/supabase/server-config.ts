@@ -4,6 +4,7 @@ import { getSupabaseSettings } from "./config";
 export const recoveryStorageName = "tuvenaa-recovery-session";
 export const recoveryGrantName = "tuvenaa-recovery-grant";
 export const accountStorageName = "tuvenaa-account-session";
+export const developmentProject = "rqvcjmnprolbeqrsdjec";
 
 export function isDemoAuth() {
   return process.env.TUVENAA_AUTH_MODE === "demo";
@@ -21,10 +22,17 @@ export function getAuthSettings() {
   const recoverySecret = process.env.TUVENAA_RECOVERY_SECRET?.trim();
   if (!supabase || !siteUrl || !recoverySecret || !/^[\da-f]{64}$/i.test(recoverySecret)) return null;
 
+  if (process.env.VERCEL_ENV === "production") {
+    const project = process.env.TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF?.trim();
+    if (!project || !/^[a-z]{20}$/.test(project) || project === developmentProject ||
+        supabase.url !== `https://${project}.supabase.co`) return null;
+  }
+
   try {
     const site = new URL(siteUrl);
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
-    if ((site.protocol !== "https:" && !(loopback && site.protocol === "http:")) ||
+    if ((process.env.VERCEL_ENV === "production" && (loopback || site.protocol !== "https:")) ||
+        (site.protocol !== "https:" && !(loopback && site.protocol === "http:")) ||
         site.username || site.password || site.pathname !== "/" || site.search || site.hash) {
       return null;
     }

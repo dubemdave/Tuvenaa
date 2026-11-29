@@ -11,6 +11,7 @@ import ts from "typescript";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const optIn = "abcdefghijabcdefghij";
+const developmentProject = "rqvcjmnprolbeqrsdjec";
 const site = "http://127.0.0.1:3000";
 const key = "sk_test_fixture";
 const signingSecret = "whsec_fixture";
@@ -62,7 +63,10 @@ function fixture(fetch, changes = {}) {
   const mocks = {
     "server-only": {},
     "@supabase/supabase-js": { createClient: () => db },
-    "@/lib/supabase/server-config": { getAuthSettings: () => changes.auth ?? ({ url: `https://${optIn}.supabase.co`, origin: site }) },
+    "@/lib/supabase/server-config": {
+      developmentProject,
+      getAuthSettings: () => changes.auth ?? ({ url: `https://${optIn}.supabase.co`, origin: site }),
+    },
     "@/lib/account/session": { getSignedInUser: async () => changes.user ?? null },
   };
 
@@ -97,6 +101,29 @@ function webhookHeaders(raw, time = Math.floor(Date.now() / 1000)) {
 }
 
 const liveProject = "zyxwvutsrqzyxwvutsrq";
+
+test("Vercel production authentication requires the designated non-development project and HTTPS", () => {
+  const environment = {
+    VERCEL_ENV: "production",
+    NEXT_PUBLIC_SUPABASE_URL: `https://${liveProject}.supabase.co`,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture",
+    TUVENAA_SITE_URL: "https://tuvenaa.com",
+    TUVENAA_RECOVERY_SECRET: "1".repeat(64),
+  };
+  const authFor = (overrides) => fixture(null, { environment: { ...environment, ...overrides } })
+    .load("src/lib/supabase/server-config.ts").getAuthSettings();
+
+  assert.equal(authFor({}), null);
+  assert.equal(authFor({ TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF: optIn }), null);
+  assert.equal(authFor({
+    TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF: developmentProject,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${developmentProject}.supabase.co`,
+  }), null);
+  assert.equal(authFor({ TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF: liveProject, TUVENAA_SITE_URL: site }), null);
+  assert.equal(authFor({ TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF: liveProject })?.origin, "https://tuvenaa.com");
+  assert.equal(authFor({ VERCEL_ENV: "preview" })?.origin, "https://tuvenaa.com");
+});
+
 const liveAuth = { url: `https://${liveProject}.supabase.co`, origin: "https://tuvenaa.example.test", secure: true };
 const liveEnvironment = {
   VERCEL_ENV: "production",

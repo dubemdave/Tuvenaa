@@ -2,11 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database";
-import { getAuthSettings } from "@/lib/supabase/server-config";
+import { developmentProject, getAuthSettings } from "@/lib/supabase/server-config";
 import { checkoutCallbackPath, checkoutReturnPath, livePaymentReferencePattern, paymentReferencePattern, type PaymentMode, type PaymentStatus, type MembershipPayment } from "./model";
 import { initializePaystack, liveSecretPattern, matchesPayment, paystackCheckoutPattern, testSecretPattern, verifyPaystack, webhookSecretPattern } from "./paystack";
-
-const developmentProject = "rqvcjmnprolbeqrsdjec";
 
 function liveEnvironment() {
   const settings = getAuthSettings();

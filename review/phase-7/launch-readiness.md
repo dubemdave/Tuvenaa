@@ -1,64 +1,86 @@
-# Tuvenaa launch readiness
+# Tuvenaa production launch runbook
 
-## Current decision
+## Release decision
 
-The production handover is pending. The current development project has five labeled published demos and zero published genuine activities. The repository has no linked Vercel project or production Supabase target. No production migrations, SMTP settings, administrator invites or real payment transactions were applied in this phase.
+Keep public registration and real-money checkout closed until the owner approves launch. The current domain, https://tuvenaa.com, is serving an older deployment. The approved homepage, membership copy, activity tools and Paystack return fix come from the protected `codex/activity-preview` history. Promote the reviewed release commit only after its production environment is ready.
 
-| Area | Verified work | Outstanding requirement |
-| --- | --- | --- |
-| Public site and account flows | Existing responsive site, service-fee disclosures and customer tools remain available in development. Deployed signup now has an explicit closed-by-default setting. | Test production registration, confirmation, recovery, login, logout and session persistence on the actual HTTPS domain with production email delivery. |
-| Activities and administration | Existing administrator publication, account visibility, private media and access restrictions remain in place. | Supply client-approved activities and cleared media. Publish and verify them on the intended production project. |
-| Membership billing | Existing test checkout remains separate. The staged live code and all eight migrations passed the local receipt, activation, role and isolation checks. | Obtain merchant approval, configure live callback and signing credentials, and verify an authorized transaction and delivery only after launch approval. |
-| Data and hosting | A fresh local migration run passed the clean-database preflight. The Vercel upload allowlist excludes local credentials, database tooling, and QA records. | Provision a distinct Supabase project and grant access to the Vercel team and protected Preview project. Confirm remote protection and runtime settings. |
-| Administrator handover | The verified temporary development administrator remains in place. | Complete the private client onboarding and verified handover below before revoking the temporary role. |
+| Boundary | Project or setting |
+| --- | --- |
+| Development and protected Preview | `tuvenaa-dev`, `rqvcjmnprolbeqrsdjec`. Keep existing users, demonstration content, Paystack test records and test entitlements there. |
+| Production database | `tuvenaa-prod`, `orwuyuucnabjmyambwan`, in the existing Tuvenaa organization in the Ireland region. Separate Auth, Storage and database. |
+| Production site and Auth Site URL | `https://tuvenaa.com` |
+| Production Auth redirect | `https://tuvenaa.com/auth/confirm` |
+| Paystack Live Callback URL | `https://tuvenaa.com/dashboard/membership/checkout/return` |
+| Paystack Live Webhook URL | `https://tuvenaa.com/api/paystack/webhook` |
 
-Lint, TypeScript, the production build, nine payment and signup-control tests, isolated test and live payment database tests, and the clean eight-migration preflight passed. The rebuilt local preview passed nine public routes at 320, 375, 768, 1024 and 1440 pixels, with sixteen automated accessibility scans. No configured server secrets or their environment variable names appeared across 71 browser assets. The npm runtime dependency audit reported zero advisories.
+## 1. Database and activity release
 
-## Environment boundaries
+- [x] Review the empty production history, dry-run and apply the nine committed migrations against the explicit production project reference. Use the clean project configured above. Keep source data in development.
+- [x] The initial [production preflight](../../supabase/operations/production-preflight.sql) verified zero accounts, media, activities and payment records. It also verified RLS, restricted customer permissions, the signup trigger and the private media bucket. Both payment modes were closed.
+- [ ] Rerun the preflight before launch. After onboarding and import, account, starter and media counts change. Test and live records must remain at zero before the first approved transaction. Both payment modes must be closed at preflight.
+- [ ] After permanent administrator verification, use **Activities → Import starter drafts** to load the 16 approved activities and seven bundled media assets into the private bucket. The importer is idempotent and creates drafts. Review each draft, test private audio/video playback, and publish only approved items. Compare the imported and published counts. Confirm an ordinary Free account cannot open Premium activity detail, answer keys or private media.
+- [ ] Keep the demonstration SQL in development. Do not copy accounts, submissions, TunePoints histories, test payments, test entitlements or Storage from that project. The bundled original assets are the source for production media.
 
-| Environment | Purpose | Signup and payments |
-| --- | --- | --- |
-| Development | Existing `tuvenaa-dev` project and loopback preview | Supabase signup is restricted. Paystack test payments and demos live here. |
-| Protected preview | Client inspection on a stable HTTPS preview hostname | Use Vercel Deployment Protection and a staging database. Keep signup closed except during a controlled onboarding window. Use test credentials only if checkout is part of the preview review. |
-| Production | Approved domain and a newly provisioned Supabase project | Start with signup and live checkout closed. Admit customers and accept payments only after launch approval. |
+## 2. Production email and Auth
 
-## Private client preview
+- [x] Scope production Supabase Auth to the exact HTTPS origin and confirmation route. Enforce the 12-character password minimum, keep email confirmation required and keep provider signup closed. The [production Auth configuration](../../supabase/operations/production/supabase/config.jsonc) contains only the prelaunch settings managed here.
+- [ ] In the approved transactional email provider, verify the sending domain and add the provider's SPF, DKIM and any custom return-path DNS records. Confirm DMARC with the domain owner. Disable link tracking for security emails. Copy the SMTP host, port, credential username and password into **Supabase → Authentication → Email → SMTP Settings** for `tuvenaa-prod`. Use the verified sender and set the sender name to Tuvenaa. Keep credentials in the dashboard or approved secret manager.
+- [ ] In Supabase Email Templates, set the link targets below. Use custom SMTP delivery to verify these templates to the authorized recipient, including inbox arrival and delivery logs.
+  - Confirm signup — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+  - Reset password — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+- [ ] Review production Auth rate limits against expected traffic and SMTP quota. Leave anonymous sign-ins disabled. Verify the real production journey with an approved mailbox through the private enrollment procedure, including confirmation, sign-in, reset, expired or used links, session persistence, logout and exactly one 20-TunePoint signup award. Configure any CAPTCHA only alongside the corresponding app integration and test signup, sign-in and reset together.
 
-1. Have the hosting owner grant access to the intended Vercel team and project. Enable Vercel Authentication for Preview and grant the client access before sharing the URL. Deploy in the Preview environment and confirm an anonymous browser receives the protection challenge.
-2. Choose the stable protected preview hostname before configuring email links. Set `TUVENAA_SITE_URL` to that HTTPS origin and use exactly that origin in Supabase Auth. Set Preview environment variables before building, since Next.js embeds the public Supabase URL and publishable key in the build.
-3. Use a separate staging project or explicitly approved development data. Exclude production keys and customer data from the review environment. Keep `TUVENAA_SIGNUP_ENABLED=false` and both live payment flags false during ordinary review.
+[Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
-[Vercel Deployment Protection](https://vercel.com/docs/deployment-protection) · [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication)
+## 3. Vercel Production environment
 
-## Clean production database and authentication
+Configure these under **Production** only and rebuild the exact release commit. Public Supabase settings are used at build time. Keep the existing Preview variables scoped to Preview.
 
-1. Create a new Supabase project under the authorized owner. Review the exact project reference and pending migration list before applying migrations. Apply the repository migrations in order. Leave the development seeds and the development Auth hook in `tuvenaa-dev`.
-2. Run [the read-only database preflight](../../supabase/operations/production-preflight.sql). Before onboarding, expect zero accounts, demos, test payments, test entitlements and live payments. Payment modes must both be off, the restricted development hook must be absent, and all listed permission and private storage checks must be true. After onboarding, the expected account and approved activity counts will change.
-3. On production, set Supabase **Site URL** to the exact approved HTTPS origin. Add only its exact `/auth/confirm` redirect. Use the signup and recovery templates with `{{ .SiteURL }}`, `{{ .TokenHash }}`, and the correct `signup` or `recovery` type from the project README. Leave email confirmation enabled.
-4. Configure the client-approved production SMTP provider and verified sender in Supabase. Test that an authorized recipient can receive and directly use a confirmation and a reset email. Validate wrong-origin rejection, invalid and used tokens, session persistence and logout on the actual deployed hostname. Store SMTP credentials in the provider configuration and runtime secrets in Vercel’s server environment.
-5. Keep Supabase signup disabled and `TUVENAA_SIGNUP_ENABLED=false` until launch review. When opening registration for launch, verify the production Auth hook settings are free of development-only rules and enable the two signup settings together.
+| Variable | Production value or source |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://orwuyuucnabjmyambwan.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key from `tuvenaa-prod` |
+| `TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF` | `orwuyuucnabjmyambwan` |
+| `TUVENAA_SITE_URL` | `https://tuvenaa.com` |
+| `TUVENAA_RECOVERY_SECRET` | New unique 32-byte hex value for Production |
+| `TUVENAA_TELEGRAM_URL` | `https://t.me/Tunevaverifyagency` |
+| `TUVENAA_SIGNUP_ENABLED` | `false` |
+| `TUVENAA_PAYSTACK_TEST_ENABLED` | `false`; leave the test project reference and test keys out of Production |
+| `SUPABASE_SECRET_KEY` | Server-only `sb_secret_` key for `tuvenaa-prod`, used for payment verification |
+| `TUVENAA_PAYSTACK_LIVE_PROJECT_REF` | `orwuyuucnabjmyambwan` |
+| `TUVENAA_PAYSTACK_LIVE_ENABLED` | `false` |
+| `TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED` | `false` |
+| `PAYSTACK_LIVE_SECRET_KEY` | Server-only Paystack Live Mode key after merchant approval |
+| `PAYSTACK_LIVE_WEBHOOK_SECRET` | Dedicated live `whsec_` signing secret if enabled in Paystack |
 
-[Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+The Git-ignored `.env.vercel-production.local` on the setup machine holds the initial Production values and a unique recovery secret. Import it privately. Paystack live credentials are added after merchant approval. No Paystack browser key is required for the hosted-checkout flow. Enable Vercel system environment variables so `VERCEL_ENV` identifies Production. Keep build credentials in Vercel and record deployment IDs for the release candidate and rollback. Retain Preview deployment protection. Verify HTTPS, canonical redirects and that the intended production webhook can receive a POST from Paystack without an automation bypass.
 
-## Administrator handover
+## 4. Private administrator enrollment
 
-1. Use the already authorized permanent administrator identity and a private onboarding window. Allow only her email address at the provider during onboarding. If the preview signup form is needed, open its app flag only during that window. She enters and controls her own password and opens the confirmation link from a mailbox she controls.
-2. Verify that the exact account is confirmed, then assign the administrator role from the trusted project using the [existing provisioning procedure](../../README.md#provision-the-initial-administrator). Keep the customer account separate.
-3. Have her sign in and confirm that she can open the administrator overview and Payments. Verify the customer cannot enter either page. Confirm handover, then revoke the temporary administrator’s role in the project where it was granted and close the onboarding window.
+The empty onboarding hook is installed on production. Database checks confirmed that it rejects an unknown address and that only the Auth service among application roles can call it. It has no active enrollment and is awaiting provider configuration.
 
-## Membership billing launch controls
+1. Verify SMTP first and confirm the client's identity through the existing owner channel. Keep the ordinary registration flags off while preparing enrollment. The client enters her own real profile, accepts the reviewed policies, creates her own password and confirms her own inbox.
+2. Run [production-onboarding.sql](../../supabase/operations/production-onboarding.sql) on `tuvenaa-prod` if the empty hook is not already installed. In **Authentication → Hooks**, enable **Before User Created** for `tuvenaa_prelaunch.before_user_created`. It denies registration by default. In the trusted SQL Editor run `insert into tuvenaa_prelaunch.signup_window (email, expires_at) values ('APPROVED_EMAIL', now() + interval '2 hours');` with the exact normalized email. No address goes in Git.
+3. Set the app and provider signup flags only for the controlled enrollment window. Confirm that the provider rejects an address outside the window before sharing the exact registration URL privately through the owner. Keep Confirm email enabled. A dashboard-created password or a bare invite omits the profile and policy acceptance required by the signup trigger.
+4. After the client confirms her email, assign the administrator role only to the verified account UUID and exact email using the [existing provisioning statement](../../README.md#provision-the-initial-administrator). Have her sign in independently and open `/admin` and `/admin/payments`. Verify an ordinary customer cannot access either. Close app and provider signup again. Disable the Auth hook before removing its schema. Revoke the temporary administrator role in development only after successful handover and record the decision.
+5. For public launch verify no prelaunch hook is enabled or left dangling, the account is email-confirmed, and approved production policies and support details are published. Turn on public registration only with launch approval.
 
-The staged live path uses a separate transaction ledger, a distinct reference prefix, configured live credentials, Paystack's live verification domain and the standard Premium membership field. It records one successful verified transaction and grants access in a single database transaction. Test entitlements stay in development. A live-ready database rejects test mode and demonstration content.
+[Supabase Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
 
-1. Wait for merchant approval. In Paystack Live Mode, configure the approved production origin followed by `/dashboard/membership/checkout/return` as the callback and `/api/paystack/webhook` as the webhook. Keep the webhook reachable by Paystack and verify a signed delivery. The application verifies receipts independently using Paystack’s transaction API.
-2. Keep `TUVENAA_PAYSTACK_LIVE_ENABLED=false` and `TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED=false` until the production project, origin, content and payment checks receive explicit approval. Store the live key and any dedicated live signing secret in Production environment variables. Set `TUVENAA_PAYSTACK_LIVE_PROJECT_REF` to the distinct production database. Rebuild with the matching production public Supabase settings. Preview and development cannot start live checkout.
-3. After separate launch authorization, have the database owner enable the live billing singleton and its `accept_new` control. In Vercel Production only, enable the live integration and checkout flags. Keep `TUVENAA_PAYSTACK_TEST_ENABLED=false`. Verify the authorized first live transaction end to end, including the ₦6,500 amount, NGN currency, verified customer, callback, delivered webhook, admin record and one Premium activation.
-4. To pause new purchases while settling already initiated ones, disable `TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED` and the database `accept_new` flag. Keep reconciliation enabled during that period. Use the administrator Payments ledger and Paystack for refunds, disputes, missing checkout links and mismatched receipts. Automated refunds and chargeback revocation are separate work.
+## 5. Paystack acceptance and cleanup
 
-[Paystack verification](https://paystack.com/docs/payments/verify-payments/) · [Paystack webhook signatures](https://paystack.com/docs/payments/webhooks/)
+- [x] Hosted Test Mode acceptance on 29 November 2026. Verify Transaction returned success, 650000 kobo, NGN and the test environment. Paystack recorded HTTP 200 for the actual signed success webhook on the current relay's first attempt. Supabase held one successful payment and one test entitlement. Two refreshes of the original callback both showed Successful and preserved the same entitlement timestamp. The account opened a Premium activity. The result page now accepts repeated identical references and rejects conflicts. No second payment was initiated for the retest.
+- [x] Disabled the obsolete named Test Mode tunnel in Paystack and stopped the temporary hosted Preview tunnel and relay on port 3099. The earlier failed delivery remains in the provider history.
+- [ ] Clear the retired Cloudflare URL from Paystack **Test Mode → Developers → API Configuration → Test Webhook URL** if it is still there. That legacy URL does not appear in the separate Webhook Endpoints API. Revoke the relay-specific bypass secret in **Vercel → Tuvenaa → Settings → Deployment Protection → Protection Bypass for Automation** and remove its ignored local file after revocation is confirmed. Leave protection and unrelated secrets in place.
+- [ ] After merchant approval, save the exact live callback and webhook URLs above in Paystack Live Mode. Prefer the dedicated signing secret where offered, and verify the signed webhook and Paystack API independently. Keep the app checkout flag and database `accept_new` off. After the owner approves reconciliation setup, use a signed ping where the account supports it to check delivery without collecting money.
+- [ ] After launch approval only, enable the production live integration and checkout flags and the production database live billing controls. Preserve the full regression suite. Verify the first authorized ₦6,500 transaction, NGN currency, correct account, callback, signed webhook, one entitlement, activity access and admin payment history.
+- [ ] To suspend new purchases while handling existing transactions, close `TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED` and the production database `accept_new` flag. Keep verification active for already initiated production payments. Handle refunds and disputes through the agreed support and Paystack workflow. Automated refund and chargeback handling are outside the current implementation.
 
-## Content and scope
+[Paystack verification](https://paystack.com/docs/payments/verify-payments/) · [Webhook signatures](https://paystack.com/docs/payments/webhooks/) · [Vercel bypass configuration](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
 
-- Publish only client-approved content with cleared rights using administrator draft, preview and publication. Provide accessible instructions and private media where required. Validate each exercise with a customer using the intended level of access.
-- Keep demonstration exercises and test transaction records in development. Keep separate service prices visible with the booking and payment limitations. Premium checkout collects the one-time membership fee only.
-- Review the final customer terms, privacy notice, support arrangements and refund handling before launch.
+## 6. Final approval and rollback
+
+- [ ] Obtain approval for the actual terms, privacy, support and refund policy. The public documents are still labeled development versions. If text changes, version the displayed policies, signup metadata and database acceptance trigger together. Review onboarding and parental guidance with the owner before opening registration.
+- [ ] Confirm platform scope. The existing catalog has original music, skills tasks, educational games and animated short clips. Individual service booking, service checkout and live language chat are still unavailable. Keep their availability disclosures and the virtual TunePoints explanation.
+- [ ] Verify launch-domain pages, journeys and deployed copy on mobile, tablet and desktop. Check published activity counts, one example of each supported interaction, server-side rewards, admin/customer role separation, anonymous access, and unsigned webhook rejection once the integration is staged.
+- [ ] Confirm project ownership, backups, recovery, error alerts, rules for customer support, and the last known good deployment. Obtain sign-off before promoting the reviewed build and opening the launch flags. For rollback, close signup and checkout, preserve reconciliation for existing payments and roll back the application rather than resetting either database.
