@@ -10,7 +10,17 @@
       "enabled": true,
       "enable_confirmations": true,
       "double_confirm_changes": true,
-      "otp_expiry": 3600
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your Tuvenaa email address",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your Tuvenaa password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      }
     }
   }
 }

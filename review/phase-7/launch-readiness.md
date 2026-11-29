@@ -24,11 +24,20 @@ Keep public registration and real-money checkout closed until the owner approves
 ## 2. Production email and Auth
 
 - [x] Scope production Supabase Auth to the exact HTTPS origin and confirmation route. Enforce the 12-character password minimum, keep email confirmation required and keep provider signup closed. The [production Auth configuration](../../supabase/operations/production/supabase/config.jsonc) contains only the prelaunch settings managed here.
-- [ ] In the approved transactional email provider, verify the sending domain and add the provider's SPF, DKIM and any custom return-path DNS records. Confirm DMARC with the domain owner. Disable link tracking for security emails. Copy the SMTP host, port, credential username and password into **Supabase → Authentication → Email → SMTP Settings** for `tuvenaa-prod`. Use the verified sender and set the sender name to Tuvenaa. Keep credentials in the dashboard or approved secret manager.
-- [ ] In Supabase Email Templates, set the link targets below. Use custom SMTP delivery to verify these templates to the authorized recipient, including inbox arrival and delivery logs.
+- [x] Supabase reports that custom SMTP is enabled for Resend on `smtp.resend.com` port `465`, sent as Tuvenaa from `no-reply@tuvenaa.com`. The owner confirmed that Resend verified the sending domain.
+- [ ] Confirm **Click Tracking** is off in **Resend → Domains → tuvenaa.com → Configuration**. Leave auth links direct. Review SPF, DKIM and DMARC with the domain owner.
+- [x] Saved the signup and recovery templates on `tuvenaa-prod`. Source HTML is in [the production templates directory](../../supabase/operations/production/supabase/templates). Both links open the confirmation page and require the customer to submit that page before the token is consumed.
   - Confirm signup — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
   - Reset password — `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-- [ ] Review production Auth rate limits against expected traffic and SMTP quota. Leave anonymous sign-ins disabled. Verify the real production journey with an approved mailbox through the private enrollment procedure, including confirmation, sign-in, reset, expired or used links, session persistence, logout and exactly one 20-TunePoint signup award. Configure any CAPTCHA only alongside the corresponding app integration and test signup, sign-in and reset together.
+- [ ] Review production Auth rate limits against expected traffic and SMTP quota. Leave anonymous sign-ins disabled. Configure any CAPTCHA alongside the corresponding app integration and test signup, sign-in and reset together.
+
+### Controlled email acceptance
+
+1. Confirm tracking is off and the production release is bound to the intended Supabase project. The test uses one explicitly authorized mailbox and the private enrollment gate below. Verify that an unlisted address is refused before opening the test window. Keep checkout closed.
+2. Register once. Verify pre-confirmation sign-in fails. In Resend and the mailbox, verify one confirmation message arrived from `no-reply@tuvenaa.com` and the link goes directly to `https://tuvenaa.com/auth/confirm` with the signup type. Record only the host, path, type, delivery outcome and timestamps. Keep the token private.
+3. Open the page, confirm the email, sign in and verify a Free customer account with exactly one 20-TunePoint welcome award. Reload to check the session and verify the used confirmation link is rejected.
+4. Sign out and request recovery once for that mailbox. Verify delivery and the direct link with the recovery type. Set a new password privately, verify the old password fails and the new password works, check session persistence, and sign out. Verify reuse of the recovery link is rejected. Capture the Resend and Supabase Auth outcomes without copying links or credentials.
+5. Close the private enrollment window and confirm both signup gates are closed. Confirm the temporary account remains an ordinary customer. Keep live checkout off.
 
 [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
@@ -45,7 +54,7 @@ Configure these under **Production** only and rebuild the exact release commit. 
 | `TUVENAA_RECOVERY_SECRET` | New unique 32-byte hex value for Production |
 | `TUVENAA_TELEGRAM_URL` | `https://t.me/Tunevaverifyagency` |
 | `TUVENAA_SIGNUP_ENABLED` | `false` |
-| `TUVENAA_PAYSTACK_TEST_ENABLED` | `false`; leave the test project reference and test keys out of Production |
+| `TUVENAA_PAYSTACK_TEST_ENABLED` | `false`. Leave the test project reference and test keys out of Production. |
 | `SUPABASE_SECRET_KEY` | Server-only `sb_secret_` key for `tuvenaa-prod`, used for payment verification |
 | `TUVENAA_PAYSTACK_LIVE_PROJECT_REF` | `orwuyuucnabjmyambwan` |
 | `TUVENAA_PAYSTACK_LIVE_ENABLED` | `false` |
@@ -53,7 +62,7 @@ Configure these under **Production** only and rebuild the exact release commit. 
 | `PAYSTACK_LIVE_SECRET_KEY` | Server-only Paystack Live Mode key after merchant approval |
 | `PAYSTACK_LIVE_WEBHOOK_SECRET` | Dedicated live `whsec_` signing secret if enabled in Paystack |
 
-The Git-ignored `.env.vercel-production.local` on the setup machine holds the initial Production values and a unique recovery secret. Import it privately. Paystack live credentials are added after merchant approval. No Paystack browser key is required for the hosted-checkout flow. Enable Vercel system environment variables so `VERCEL_ENV` identifies Production. Keep build credentials in Vercel and record deployment IDs for the release candidate and rollback. Retain Preview deployment protection. Verify HTTPS, canonical redirects and that the intended production webhook can receive a POST from Paystack without an automation bypass.
+The Git-ignored `.env.vercel-production.local` on the setup machine holds the initial Production values and a unique recovery secret. Import it privately for **Production only**. Paystack live credentials are added after merchant approval. No Paystack browser key is required for the hosted-checkout flow. Enable Vercel system environment variables so `VERCEL_ENV` identifies Production. Build the verified candidate with `vercel deploy --prod --skip-domain` to stage Production settings while leaving the live domain on its current deployment. The canonical-host email test needs a separately approved production cutover with both public signup and live checkout closed. Keep build credentials in Vercel and record deployment IDs for the release candidate and rollback. Retain Preview deployment protection. Verify HTTPS, canonical redirects and that the intended production webhook can receive a POST from Paystack without an automation bypass.
 
 ## 4. Private administrator enrollment
 
