@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PortalHeading, TunePointsNotice } from "@/components/portal-content";
 import { requireAccount } from "@/lib/account/session";
-import { checkoutPath, checkoutReturnPath, paymentStatusLabels, type PaymentStatus } from "@/lib/payments/model";
+import { checkoutPath, checkoutReturnPath, paymentStatusLabels, readPaymentReference, type PaymentStatus } from "@/lib/payments/model";
 import { paymentHistoryMode, paymentSettings, reconcilePayment } from "@/lib/payments/server";
 
 export const metadata: Metadata = { title: "Payment status" };
@@ -16,11 +16,11 @@ const messages: Record<PaymentStatus, string> = {
 };
 
 export default async function CheckoutReturnPage({ searchParams }: {
-  searchParams: Promise<{ reference?: string; cancelled?: string }>;
+  searchParams: Promise<{ reference?: string | string[]; trxref?: string | string[]; cancelled?: string | string[] }>;
 }) {
   const [{ supabase, user }, params] = await Promise.all([requireAccount(), searchParams]);
   const settings = paymentSettings();
-  const reference = typeof params.reference === "string" && settings?.referencePattern.test(params.reference) ? params.reference : null;
+  const reference = settings ? readPaymentReference(params, settings.referencePattern) : null;
   const payment = reference && settings
     ? await supabase.from(settings.table).select("*").eq("reference", reference).eq("user_id", user.id).maybeSingle()
     : null;

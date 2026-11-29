@@ -29,9 +29,21 @@ export type MembershipPayment = {
 };
 
 export const checkoutPath = "/dashboard/membership/checkout";
+export const checkoutCallbackPath = `${checkoutPath}/return`;
+
+export function readPaymentReference(
+  params: { reference?: string | string[]; trxref?: string | string[] },
+  pattern: RegExp,
+) {
+  const values = [params.reference, params.trxref].flatMap((value) => value ?? []);
+  const [reference] = values;
+  return reference && pattern.test(reference) && values.every((value) => value === reference)
+    ? reference
+    : null;
+}
 
 export function checkoutReturnPath(reference: string, cancelled = false) {
   const query = new URLSearchParams({ reference });
   if (cancelled) query.set("cancelled", "1");
-  return `${checkoutPath}/return?${query}`;
+  return `${checkoutCallbackPath}?${query}`;
 }

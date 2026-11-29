@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database";
 import { getAuthSettings } from "@/lib/supabase/server-config";
-import { checkoutReturnPath, livePaymentReferencePattern, paymentReferencePattern, type PaymentMode, type PaymentStatus, type MembershipPayment } from "./model";
+import { checkoutCallbackPath, checkoutReturnPath, livePaymentReferencePattern, paymentReferencePattern, type PaymentMode, type PaymentStatus, type MembershipPayment } from "./model";
 import { initializePaystack, liveSecretPattern, matchesPayment, paystackCheckoutPattern, testSecretPattern, verifyPaystack, webhookSecretPattern } from "./paystack";
 
 const developmentProject = "rqvcjmnprolbeqrsdjec";
@@ -89,7 +89,7 @@ export async function startCheckout(settings: PaymentSettings, user: string) {
   if (initialize) {
     const url = await initializePaystack(
       settings.key, payment,
-      new URL(checkoutReturnPath(payment.reference), settings.origin).href,
+      new URL(checkoutCallbackPath, settings.origin).href,
       new URL(checkoutReturnPath(payment.reference, true), settings.origin).href,
       settings.mode,
     );

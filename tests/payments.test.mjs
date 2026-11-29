@@ -159,6 +159,19 @@ test("live webhook uses only the production ledger and rejects a test-mode verif
   }
 });
 
+test("payment returns accept agreeing Paystack references and reject conflicting or wrong-mode values", () => {
+  const { load } = fixture(async () => { throw new Error("No network call expected"); });
+  const { livePaymentReferencePattern, paymentReferencePattern, readPaymentReference } = load("src/lib/payments/model.ts");
+  const reference = payment.reference;
+  assert.equal(readPaymentReference({ reference: [reference, reference], trxref: reference }, paymentReferencePattern), reference);
+  assert.equal(readPaymentReference({ reference, trxref: [reference, reference] }, paymentReferencePattern), reference);
+  assert.equal(readPaymentReference({ trxref: reference }, paymentReferencePattern), reference);
+  assert.equal(readPaymentReference({ reference: [reference, ""] }, paymentReferencePattern), null);
+  assert.equal(readPaymentReference({ reference, trxref: reference.replace(/f$/, "e") }, paymentReferencePattern), null);
+  assert.equal(readPaymentReference({ reference }, livePaymentReferencePattern), null);
+  assert.equal(readPaymentReference({}, paymentReferencePattern), null);
+});
+
 test("initialization uses the authenticated account, fixed fee and official checkout origin", async () => {
   let calls = 0;
   const { load, events } = fixture(async (address, options) => {
@@ -171,10 +184,11 @@ test("initialization uses the authenticated account, fixed fee and official chec
     assert.equal(body.amount, 650000);
     assert.equal(body.currency, "NGN");
     assert.equal(body.reference, payment.reference);
-    assert.equal(new URL(body.callback_url).origin, site);
+    assert.equal(body.callback_url, `${site}/dashboard/membership/checkout/return`);
     const metadata = JSON.parse(body.metadata);
     assert.equal(metadata.tuvenaa_user_id, payment.user_id);
     assert.equal(new URL(metadata.cancel_action).searchParams.get("cancelled"), "1");
+    assert.equal(new URL(metadata.cancel_action).searchParams.get("reference"), payment.reference);
     return jsonResponse({ reference: payment.reference, authorization_url: payment.checkout_url });
   }, { user: { user: { id: payment.user_id } } });
   const route = load("src/app/dashboard/membership/checkout/start/route.ts");
