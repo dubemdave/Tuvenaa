@@ -56,7 +56,8 @@ export default function PrivacyPage() {
       <p>{"Only authorized personnel and service providers may access information as needed for the purposes described above. Our service providers include:"}</p>
       <ul>
         <li><strong>{"Supabase:"}</strong>{" account authentication, database and private activity-media storage."}</li>
-        <li><strong>{"Vercel:"}</strong>{" website hosting and infrastructure."}</li>
+        <li><strong>{"Netlify:"}</strong>{" website hosting and infrastructure."}</li>
+        <li><strong>{"Vercel:"}</strong>{" domain DNS and website hosting during the hosting transition."}</li>
         <li><strong>{"Resend:"}</strong>{" delivery of account verification, password recovery and other necessary transactional emails."}</li>
         <li><strong>{"Paystack:"}</strong>{" payment processing, verification and payment-related support when live checkout is enabled."}</li>
       </ul>
