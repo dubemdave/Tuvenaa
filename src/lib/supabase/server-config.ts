@@ -1,4 +1,5 @@
 import "server-only";
+import { isNetlifyDeployment, isProductionDeployment } from "@/lib/deployment";
 import { getSupabaseSettings } from "./config";
 
 export const recoveryStorageName = "tuvenaa-recovery-session";
@@ -17,12 +18,15 @@ export function registrationEnabled(settings: NonNullable<ReturnType<typeof getA
 }
 
 export function getAuthSettings() {
+  const production = isProductionDeployment();
+  if (isNetlifyDeployment() && !production) return null;
+
   const supabase = getSupabaseSettings();
   const siteUrl = process.env.TUVENAA_SITE_URL?.trim();
   const recoverySecret = process.env.TUVENAA_RECOVERY_SECRET?.trim();
   if (!supabase || !siteUrl || !recoverySecret || !/^[\da-f]{64}$/i.test(recoverySecret)) return null;
 
-  if (process.env.VERCEL_ENV === "production") {
+  if (production) {
     const project = process.env.TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF?.trim();
     if (!project || !/^[a-z]{20}$/.test(project) || project === developmentProject ||
         supabase.url !== `https://${project}.supabase.co`) return null;
@@ -31,7 +35,7 @@ export function getAuthSettings() {
   try {
     const site = new URL(siteUrl);
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
-    if ((process.env.VERCEL_ENV === "production" && (loopback || site.protocol !== "https:")) ||
+    if ((production && (loopback || site.protocol !== "https:")) ||
         (site.protocol !== "https:" && !(loopback && site.protocol === "http:")) ||
         site.username || site.password || site.pathname !== "/" || site.search || site.hash) {
       return null;

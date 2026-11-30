@@ -64,7 +64,9 @@ export async function registerAccount(_: FormState, form: FormData): Promise<For
   if (!email) return error("Enter a valid email address.");
   const password = readNewPassword(form);
   if ("error" in password) return error(password.error);
-  if (formValue(form, "acceptPolicies") !== "yes") return error("Accept the terms and privacy policy to continue.");
+  if (formValue(form, "policyVersion") !== policyVersion) return error("Reload the registration page to review the current policies.");
+  if (formValue(form, "adultEligibility") !== "yes") return error("Confirm you are at least 18 years old to create an account.");
+  if (formValue(form, "acceptTerms") !== "yes") return error("Accept the Terms of Use to continue.");
 
   const supabase = await createServerSupabase();
   if (!supabase) return error(unavailableMessage);
@@ -75,6 +77,7 @@ export async function registerAccount(_: FormState, form: FormData): Promise<For
       data: {
         ...profile.profile,
         terms_accepted: true,
+        adult_confirmed: true,
         terms_version: policyVersion,
         privacy_version: policyVersion,
       },

@@ -12,6 +12,8 @@ export function Footer() {
           <nav aria-label="Footer navigation" className="footer-links">
             {navigation.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
             <SupportLink label="Support" />
+            <Link href="/terms">Terms of Use</Link>
+            <Link href="/privacy">Privacy Notice</Link>
           </nav>
         </div>
         <div className="footer-end">

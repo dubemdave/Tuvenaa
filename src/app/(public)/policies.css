@@ -4,3 +4,10 @@
 .policy-page p { margin-top: .5rem; color: #c4cee0; }
 .policy-page .policy-version { color: var(--lavender); }
 .policy-page a { color: var(--lavender); text-decoration: underline; text-underline-offset: .16em; }
+.policy-page ul { margin-block: .75rem; padding-inline-start: 1.4rem; list-style: disc; color: #c4cee0; }
+.policy-page li + li { margin-top: .4rem; }
+.policy-page .policy-table { margin-block: 1rem; }
+.policy-page table { width: 100%; table-layout: fixed; border-collapse: collapse; color: #c4cee0; }
+.policy-page th, .policy-page td { border-bottom: 1px solid #303951; padding: .65rem; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.policy-page th { color: #f8fafc; }
+.policy-page :is(th, td):first-child { width: 36%; }

@@ -74,7 +74,7 @@ export type AdministratorCustomer = Pick<AccountAccess, "user_id" | "membership"
   "membership_activated_at" | "tune_points" | "completed_activities"> &
   Pick<Profile, "full_name" | "username" | "phone" | "created_at"> & { email: string | null; account_status: AccountStatus };
 export type MembershipAccessEvent = {
-  id: string; action: "suspended" | "restored"; reason: string; actor_name: string | null; created_at: string;
+  id: string; action: "suspended" | "restored" | "activated"; reason: string; actor_name: string | null; created_at: string;
 };
 export type AdministratorAudit = {
   id: string; actor_id: string | null; actor_name: string | null; operation: string; target_id: string;
@@ -108,7 +108,7 @@ export type Profile = {
   user_id: string;
   full_name: string;
   username: string;
-  phone: string;
+  phone: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -156,6 +156,12 @@ export type Database = {
     Views: Record<never, never>;
     Functions: {
       has_my_test_premium: { Args: Record<never, never>; Returns: boolean };
+      manual_membership_transfer_available: { Args: { p_customer: string }; Returns: boolean };
+      manual_membership_confirmation_open: { Args: Record<never, never>; Returns: boolean };
+      confirm_manual_membership_transfer: {
+        Args: { p_customer: string; p_bank_reference: string; p_note: string; p_confirmed: boolean };
+        Returns: { activated_at: string };
+      };
       live_membership_checkout_open: { Args: Record<never, never>; Returns: boolean };
       reserve_live_membership_payment: Database["public"]["Functions"]["reserve_test_membership_payment"];
       record_live_membership_checkout: Database["public"]["Functions"]["record_test_membership_checkout"];

@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { registerAccount, requestPasswordReset, resetPassword, signIn } from "@/lib/account/actions";
-import { initialFormState, passwordMaxLength, passwordMinLength, type FormState } from "@/lib/account/validation";
+import { initialFormState, passwordMaxLength, passwordMinLength, policyVersion, type FormState } from "@/lib/account/validation";
 
 export type AuthMode = "login" | "register" | "forgot-password" | "reset-password";
 
@@ -20,7 +20,7 @@ export function FormFeedback({ state }: { state: FormState }) {
 }
 
 export function ProfileFields({ initial }: {
-  initial?: { full_name: string; username: string; phone: string };
+  initial?: { full_name: string; username: string; phone: string | null };
 }) {
   const [name, setName] = useState(initial?.full_name ?? "");
   const [username, setUsername] = useState(initial?.username ?? "");
@@ -38,9 +38,9 @@ export function ProfileFields({ initial }: {
         <p className="field-hint" id="username-help">3–24 letters, numbers or underscores.</p>
       </div>
       <div className="field">
-        <label htmlFor="phone">Phone number</label>
-        <input id="phone" name="phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+2348012345678" maxLength={16} aria-describedby="phone-help" required />
-        <p className="field-hint" id="phone-help">Include the country code.</p>
+        <label htmlFor="phone">Phone number (optional)</label>
+        <input id="phone" name="phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+2348012345678" maxLength={16} aria-describedby="phone-help" />
+        <p className="field-hint" id="phone-help">If provided, include the country code.</p>
       </div>
     </>
   );
@@ -88,10 +88,18 @@ export function AccountForm({ mode, enabled }: { mode: AuthMode; enabled: boolea
       {mode !== "forgot-password" && <PasswordField creating={creating} />}
       {creating && <PasswordField creating confirmation />}
       {mode === "register" && (
-        <label className="policy-acceptance">
-          <input type="checkbox" name="acceptPolicies" value="yes" required />
-          <span>I accept Tuvenaa’s <Link href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Notice</Link>.</span>
-        </label>
+        <>
+          <input type="hidden" name="policyVersion" value={policyVersion} />
+          <label className="policy-acceptance">
+            <input type="checkbox" name="adultEligibility" value="yes" disabled={!enabled} required />
+            <span>I confirm that I am 18 years old or older.</span>
+          </label>
+          <label className="policy-acceptance">
+            <input type="checkbox" name="acceptTerms" value="yes" disabled={!enabled} required />
+            <span>I accept Tuvenaa’s <Link href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</Link>.</span>
+          </label>
+          <p className="field-hint">Read our <Link className="underline underline-offset-4" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Notice</Link> to see how we use your information.</p>
+        </>
       )}
       <button type="submit" className="button button-primary w-full" disabled={pending || !enabled}>{pending ? config.pending : config.submit}</button>
       <FormFeedback state={state} />

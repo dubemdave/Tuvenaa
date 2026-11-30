@@ -8,7 +8,7 @@ export const navigation = [
 
 export const membership = {
   formattedPrice: "₦6,500",
-  benefits: ["Access to all five activity categories when available", "Virtual TunePoints for completed activities", "A record of your activity progress"],
+  benefits: ["Access to eligible activities in the Premium library", "Virtual TunePoints for completed activities", "A record of your activity progress"],
 } as const;
 
 export const questions = [

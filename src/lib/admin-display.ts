@@ -28,6 +28,7 @@ const operationLabels: Record<string, string> = {
   "submission.under_review": "Submission moved to review", "submission.approve": "Submission approved",
   "submission.reject": "Submission rejected", "membership.suspended": "Premium access suspended",
   "membership.restored": "Premium access restored",
+  "membership.manual_transfer_confirmed": "Manual transfer confirmed",
 };
 
 export function auditLabel(record: AdministratorAudit) {
@@ -35,9 +36,9 @@ export function auditLabel(record: AdministratorAudit) {
 }
 
 export function auditSummary(record: AdministratorAudit) {
-  const { reason, feedback, title, activity_title, status, reward_points } = record.details;
+  const { reason, feedback, title, activity_title, status, reward_points, bank_reference } = record.details;
   return [title ?? activity_title, reason ?? feedback, status ? String(status).replaceAll("_", " ") : null,
-    typeof reward_points === "number" ? `${reward_points} TP reward` : null].filter(Boolean).join(" · ");
+    typeof reward_points === "number" ? `${reward_points} TP reward` : null, bank_reference ? `Bank reference: ${bank_reference}` : null].filter(Boolean).join(" · ");
 }
 
 export function auditTarget(record: AdministratorAudit) {

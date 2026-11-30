@@ -12,7 +12,7 @@ import "../home.css";
 const steps = [
   { icon: UserRoundPlus, title: "Create an account", description: "Set up your Tuvenaa profile." },
   { icon: Gem, title: "Unlock premium", description: "Make one payment to access the activity library." },
-  { icon: Compass, title: "Choose an activity", description: "Explore five categories and pick what interests you." },
+  { icon: Compass, title: "Choose an activity", description: "Pick an available activity from the Premium library." },
   { icon: ClipboardCheck, title: "Complete it", description: "Follow the activity prompts at your own pace." },
   { icon: Sparkles, title: "Collect TunePoints", description: "See your progress grow with virtual points." },
 ];
@@ -27,7 +27,7 @@ export default function HomePage() {
           <div className="hero-copy">
             <p className="eyebrow"><span className="eyebrow-mark" aria-hidden="true" /> The digital activity club</p>
             <h1 id="hero-title">Make your <span>screen time<br className="hero-break" /> count.</span></h1>
-            <p className="hero-description">TUNEVAA rewards you with virtual points for playing music, practising remote-work skills, helping with assignments, exploring videos and participating in language activities — all through one transparent membership.</p>
+            <p className="hero-description">Listen to original music, practise digital skills, solve learning puzzles and explore short animations. Complete eligible Premium activities to earn virtual TunePoints.</p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/register">Get Started</Link>
               <Link className="button button-outline" href="#activities">Explore Activities</Link>
@@ -51,7 +51,7 @@ export default function HomePage() {
         <div className="shell about-frame">
           <div className="category-icon violet"><Compass size={24} aria-hidden="true" /></div>
           <SectionHeading id="about-title" label="About" title="What is TUNEVAA?">
-            TUNEVAA connects people with simple, engaging digital activities. Discover music, practise remote-work skills, explore educational exercises, enjoy creative video challenges and participate in language activities — all with clear pricing and no recurring subscriptions.
+            Tuvenaa offers original listening challenges, remote-work practice, educational games and animated shorts. Guided language activities are planned. Premium has a one-time fee with no recurring subscription.
           </SectionHeading>
         </div>
       </section>
@@ -77,7 +77,7 @@ export default function HomePage() {
         <div className="shell membership-frame">
           <div className="membership-copy">
             <SectionHeading id="membership-title" label="Premium membership" title="One payment. More to explore.">
-              A single payment unlocks the planned activity library and progress tracking, with no subscription or automatic renewal.
+              When checkout opens, one payment unlocks eligible activities and progress tracking. There is no subscription or automatic renewal.
             </SectionHeading>
             <aside className="tune-note" aria-label="About TunePoints">
               <Sparkles size={21} aria-hidden="true" />

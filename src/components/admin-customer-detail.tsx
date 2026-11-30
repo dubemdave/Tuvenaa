@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CompletionHistory, PointsHistory } from "@/components/activity-history";
 import { AdminHeading, AdminNotice, AdminPager } from "@/components/admin-display";
+import { AdminManualTransferControl } from "@/components/admin-manual-transfer-control";
+import { manualTransferForAdministrator } from "@/lib/payments/manual-transfer";
 import { AdminMembershipControl } from "@/components/admin-membership-control";
 import { membershipLabel } from "@/components/portal-content";
 import { requireAdministrator } from "@/lib/account/session";
@@ -21,6 +23,7 @@ export async function AdminCustomerDetail({ id, params, membershipView = false }
   if (!result.data) notFound();
   const { customer, completions, points, membership_history } = result.data;
   const suspended = Boolean(customer.membership_suspended_at);
+  const canConfirmTransfer = membershipView && customer.membership === "free" && customer.account_status === "verified" && await manualTransferForAdministrator(supabase);
   const total = membershipView ? result.data.membership_total : Math.max(result.data.completion_total, result.data.points_total, result.data.membership_total);
   return (
     <>
@@ -53,6 +56,7 @@ export async function AdminCustomerDetail({ id, params, membershipView = false }
           </dl>
           {membershipView && (customer.membership === "premium"
             ? <AdminMembershipControl customerId={id} suspended={suspended} />
+            : canConfirmTransfer ? <AdminManualTransferControl customerId={id} />
             : <p className="admin-muted">This account has Free membership. Test checkout activity appears under Payments.</p>)}
         </section>
       </div>

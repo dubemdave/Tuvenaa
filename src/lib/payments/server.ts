@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isProductionDeployment } from "@/lib/deployment";
 import type { Database } from "@/lib/supabase/database";
 import { developmentProject, getAuthSettings } from "@/lib/supabase/server-config";
 import { checkoutCallbackPath, checkoutReturnPath, livePaymentReferencePattern, paymentReferencePattern, type PaymentMode, type PaymentStatus, type MembershipPayment } from "./model";
@@ -9,7 +10,7 @@ import { initializePaystack, liveSecretPattern, matchesPayment, paystackCheckout
 function liveEnvironment() {
   const settings = getAuthSettings();
   const project = process.env.TUVENAA_PAYSTACK_LIVE_PROJECT_REF?.trim();
-  if (process.env.VERCEL_ENV !== "production" || process.env.TUVENAA_PAYSTACK_LIVE_ENABLED !== "true" ||
+  if (!isProductionDeployment() || process.env.TUVENAA_PAYSTACK_LIVE_ENABLED !== "true" ||
       process.env.TUVENAA_PAYSTACK_TEST_ENABLED === "true" || !settings?.secure ||
       !project || project === developmentProject || project === process.env.TUVENAA_PAYSTACK_TEST_PROJECT_REF?.trim() ||
       !/^[a-z]{20}$/.test(project) || settings.url !== `https://${project}.supabase.co`) return null;
@@ -23,7 +24,7 @@ export function paymentTable(mode: PaymentMode): "membership_live_payments" | "m
 function testEnvironment() {
   const settings = getAuthSettings();
   const project = process.env.TUVENAA_PAYSTACK_TEST_PROJECT_REF?.trim();
-  if (process.env.TUVENAA_PAYSTACK_TEST_ENABLED !== "true" || process.env.VERCEL_ENV === "production" ||
+  if (process.env.TUVENAA_PAYSTACK_TEST_ENABLED !== "true" || isProductionDeployment() ||
       !project || !/^[a-z]{20}$/.test(project) || settings?.url !== `https://${project}.supabase.co`) return null;
   return settings;
 }
@@ -61,7 +62,7 @@ export function paymentSettings() {
 }
 
 export function paymentHistoryMode(): PaymentMode {
-  return process.env.VERCEL_ENV === "production" ? "live" : "test";
+  return isProductionDeployment() ? "live" : "test";
 }
 
 type PaymentSettings = NonNullable<ReturnType<typeof paymentSettings>>;

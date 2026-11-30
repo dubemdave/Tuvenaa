@@ -1,4 +1,4 @@
-export const policyVersion = "2026-11-27";
+export const policyVersion = "1.0";
 export const passwordMinLength = 12;
 export const passwordMaxLength = 72;
 
@@ -30,7 +30,7 @@ export function readEmail(form: FormData) {
 }
 
 export function readProfile(form: FormData): { error: string } | {
-  profile: { full_name: string; username: string; phone: string };
+  profile: { full_name: string; username: string; phone: string | null };
 } {
   const fullName = formValue(form, "fullName").trim();
   const username = formValue(form, "username").trim().toLowerCase();
@@ -42,10 +42,10 @@ export function readProfile(form: FormData): { error: string } | {
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
     return { error: "Choose a username with 3–24 letters, numbers or underscores." } as const;
   }
-  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) {
+  if (phone && !/^\+[1-9][0-9]{7,14}$/.test(phone)) {
     return { error: "Enter a phone number with its country code, for example +2348012345678." } as const;
   }
-  return { profile: { full_name: fullName, username, phone } } as const;
+  return { profile: { full_name: fullName, username, phone: phone || null } } as const;
 }
 
 export function readNewPassword(form: FormData): { error: string } | { password: string } {

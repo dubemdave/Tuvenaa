@@ -19,7 +19,7 @@ export const activities = [
   },
   {
     id: "video", title: "Celebrity Video", icon: Clapperboard, fee: "€5/video",
-    description: "Put your pop culture knowledge to the test with video prompts and quizzes.",
+    description: "Watch original animated shorts featuring fictional characters, then answer questions about each scene.",
     image: null, sizes: undefined,
   },
   {

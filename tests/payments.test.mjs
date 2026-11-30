@@ -124,6 +124,27 @@ test("Vercel production authentication requires the designated non-development p
   assert.equal(authFor({ VERCEL_ENV: "preview" })?.origin, "https://tuvenaa.com");
 });
 
+test("Netlify account routes require an explicit production context and the designated HTTPS project", () => {
+  const environment = {
+    SITE_ID: "netlify-site-fixture",
+    TUVENAA_PRODUCTION_SUPABASE_PROJECT_REF: liveProject,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${liveProject}.supabase.co`,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture",
+    TUVENAA_SITE_URL: "https://tuvenaa.com",
+    TUVENAA_RECOVERY_SECRET: "1".repeat(64),
+  };
+  const authFor = (overrides) => fixture(null, { environment: { ...environment, ...overrides } })
+    .load("src/lib/supabase/server-config.ts").getAuthSettings();
+
+  assert.equal(authFor({}), null);
+  assert.equal(authFor({ TUVENAA_NETLIFY_PRODUCTION: "true", TUVENAA_SITE_URL: site }), null);
+  assert.equal(authFor({
+    TUVENAA_NETLIFY_PRODUCTION: "true",
+    NEXT_PUBLIC_SUPABASE_URL: `https://${developmentProject}.supabase.co`,
+  }), null);
+  assert.equal(authFor({ TUVENAA_NETLIFY_PRODUCTION: "true" })?.origin, "https://tuvenaa.com");
+});
+
 const liveAuth = { url: `https://${liveProject}.supabase.co`, origin: "https://tuvenaa.example.test", secure: true };
 const liveEnvironment = {
   VERCEL_ENV: "production",
@@ -134,6 +155,23 @@ const liveEnvironment = {
   PAYSTACK_LIVE_SECRET_KEY: "sk_live_fixture",
   PAYSTACK_LIVE_WEBHOOK_SECRET: signingSecret,
 };
+
+test("Netlify production selects the live ledger with all payment switches still closed by default", () => {
+  const { load } = fixture(null, {
+    auth: liveAuth,
+    environment: {
+      ...liveEnvironment,
+      VERCEL_ENV: undefined,
+      SITE_ID: "netlify-site-fixture",
+      TUVENAA_NETLIFY_PRODUCTION: "true",
+      TUVENAA_PAYSTACK_LIVE_ENABLED: "false",
+      TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED: "false",
+    },
+  });
+  const payments = load("src/lib/payments/server.ts");
+  assert.equal(payments.paymentHistoryMode(), "live");
+  assert.equal(payments.paymentSettings(), null);
+});
 
 test("deployed signup is closed by default and the local controlled flow remains available", () => {
   const path = "src/lib/supabase/server-config.ts";
