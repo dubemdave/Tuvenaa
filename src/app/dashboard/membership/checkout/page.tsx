@@ -3,8 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, Gem, ShieldCheck, Wallet } from "lucide-react";
 import { PortalHeading, TunePointsNotice } from "@/components/portal-content";
 import { requireAccount } from "@/lib/account/session";
-import { checkoutPath, checkoutReturnPath, paymentStatusLabels } from "@/lib/payments/model";
+import { checkoutPath, checkoutReturnPath, livePaymentReferencePattern, paymentStatusLabels } from "@/lib/payments/model";
 import { canStartCheckout, paymentHistoryMode, paymentSettings } from "@/lib/payments/server";
+import { paystackCheckoutPattern } from "@/lib/payments/paystack";
 import { manualTransferForCustomer } from "@/lib/payments/manual-transfer";
 import { membership } from "@/lib/site-content";
 
@@ -21,6 +22,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const manualTransfer = await manualTransferForCustomer(supabase, access);
   const recentPayment = latest?.data;
   const resume = recentPayment && recentPayment.status !== "failed" && recentPayment.checkout_url;
+  const pilotReference = process.env.TUVENAA_PAYSTACK_LIVE_PILOT_REFERENCE?.trim();
+  const pilotCheckout = eligible && settings?.mode === "live" && !enabled &&
+    pilotReference && livePaymentReferencePattern.test(pilotReference) &&
+    recentPayment?.reference === pilotReference && recentPayment.status === "pending" &&
+    recentPayment.checkout_url && paystackCheckoutPattern.test(recentPayment.checkout_url)
+    ? recentPayment.checkout_url
+    : null;
   return (
     <>
       <Link className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white" href="/dashboard/membership"><ArrowLeft size={16} aria-hidden="true" /> Back to membership</Link>
@@ -47,6 +55,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             <form action={`${checkoutPath}/start`} method="post" className="mt-6">
               <button className="button button-primary w-full" type="submit">{resume ? "Resume Paystack checkout" : "Continue to Paystack"} <ArrowUpRight size={16} aria-hidden="true" /></button>
             </form>
+          ) : pilotCheckout ? (
+            <a className="button button-primary mt-6 w-full" href={pilotCheckout} rel="noreferrer">Continue to Paystack <ArrowUpRight size={16} aria-hidden="true" /></a>
           ) : <p className="mt-5 text-sm text-slate-300">{eligible ? "Checkout is currently unavailable." : "Checkout is unavailable for this account."}</p>}
           {recentPayment && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-300">

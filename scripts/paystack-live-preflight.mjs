@@ -5,6 +5,8 @@ const env = process.env;
 const origin = "https://tuvenaa.com";
 const webhook = origin + "/api/paystack/webhook";
 const endpoints = "/integration/webhooks/endpoints";
+const pilotReference = env.TUVENAA_PAYSTACK_LIVE_PILOT_REFERENCE?.trim();
+const pilotEnabled = env.TUVENAA_PAYSTACK_LIVE_PILOT_PREPARE === "true";
 
 class PreflightError extends Error {}
 
@@ -14,6 +16,54 @@ function requireCheck(condition, message) {
 
 function request(url, options) {
   return fetch(url, { ...options, redirect: "error", signal: AbortSignal.timeout(9000) });
+}
+
+async function preparePilot(db, paystack) {
+  requireCheck(/^TVN-L-[a-f0-9]{32}$/.test(pilotReference ?? ""), "A single reserved pilot reference is required");
+  const { data: payment, error } = await db.from("membership_live_payments")
+    .select("user_id,customer_email,amount_kobo,currency,status,checkout_url")
+    .eq("reference", pilotReference).maybeSingle();
+  requireCheck(!error && payment?.amount_kobo === 650000 && payment.currency === "NGN",
+    "The approved pilot payment reservation was not found");
+  const { data: account, error: accountError } = await db.from("account_access")
+    .select("role,membership,membership_suspended_at").eq("user_id", payment.user_id).maybeSingle();
+  requireCheck(!accountError && account?.role === "customer" && account.membership === "free" &&
+    account.membership_suspended_at === null && payment.status === "pending",
+    "The pilot reservation no longer belongs to an eligible Free customer");
+  if (payment.checkout_url) {
+    console.log("Paystack pilot: the existing checkout is saved");
+    return;
+  }
+
+  const existing = await paystack(`/transaction/verify/${pilotReference}`);
+  const lookup = await existing.json();
+  requireCheck((existing.status === 400 || existing.status === 404) &&
+    lookup?.status === false && /^transaction reference not found\.?$/i.test(lookup.message ?? ""),
+    "Paystack did not confirm the reference is unused. Reconcile the existing reference before proceeding");
+
+  const callback = origin + "/dashboard/membership/checkout/return";
+  const initialized = await paystack("/transaction/initialize", "POST", {
+    amount: payment.amount_kobo,
+    currency: payment.currency,
+    email: payment.customer_email,
+    reference: pilotReference,
+    callback_url: callback,
+    metadata: JSON.stringify({
+      tuvenaa_user_id: payment.user_id,
+      purpose: "tuvenaa_live_premium_membership",
+      cancel_action: `${callback}?reference=${pilotReference}&cancelled=1`,
+    }),
+  });
+  const result = initialized.ok ? await initialized.json() : null;
+  const checkout = result?.data?.authorization_url;
+  requireCheck(result?.status === true && result.data.reference === pilotReference &&
+    typeof checkout === "string" && /^https:\/\/checkout\.paystack\.com\/[A-Za-z0-9_-]+$/.test(checkout),
+    `Paystack did not confirm initialization (HTTP ${initialized.status}). Verify this reference before retrying`);
+  const { data: saved, error: saveError } = await db.rpc("record_live_membership_checkout", {
+    p_reference: pilotReference, p_url: checkout,
+  });
+  requireCheck(!saveError && saved === true, "Checkout was initialized but saving failed. Reconcile this reference before retrying");
+  console.log("Paystack pilot: one ₦6,500 hosted checkout initialized and saved");
 }
 
 async function check() {
@@ -43,9 +93,12 @@ async function check() {
   requireCheck(!error && data === false, "Production Supabase authorization or closed checkout check failed");
   console.log("Paystack preflight: production Supabase key accepted and database checkout closed");
 
-  const paystack = (path, method = "GET") => request("https://api.paystack.co" + path, {
-    method, headers: { Authorization: `Bearer ${key}` },
+  const paystack = (path, method = "GET", body) => request("https://api.paystack.co" + path, {
+    method,
+    headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
   });
+  if (pilotEnabled) return preparePilot(db, paystack);
   const transactions = await paystack("/transaction?perPage=1");
   requireCheck(transactions.ok && (await transactions.json())?.status === true,
     `Live Paystack read-only credential check failed (HTTP ${transactions.status})`);
@@ -83,7 +136,7 @@ async function check() {
   console.log("Paystack preflight: provider-signed ping reached production and received HTTP 200");
 }
 
-if (env.TUVENAA_PAYSTACK_LIVE_PREFLIGHT === "true") {
+if (env.TUVENAA_PAYSTACK_LIVE_PREFLIGHT === "true" || pilotEnabled) {
   // Print only fixed diagnostics. Request errors can contain request details.
   await check().catch((error) => {
     console.error("Paystack preflight:", error instanceof PreflightError ? error.message : "Request failed");

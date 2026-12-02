@@ -21,5 +21,8 @@ export async function POST(request: Request) {
   if (error) return activityResponse({ received: false }, 503);
   if (!data) return activityResponse({ received: true });
   const result = await reconcilePayment(settings, data);
+  if (settings.mode === "live" && reference === process.env.TUVENAA_PAYSTACK_LIVE_PILOT_REFERENCE?.trim()) {
+    console.info("Paystack pilot webhook", { reference, previous: data.status, status: result.status, retry: result.retry });
+  }
   return activityResponse({ received: !result.retry }, result.retry ? 503 : 200);
 }
