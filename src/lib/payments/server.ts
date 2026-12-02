@@ -5,7 +5,7 @@ import { isProductionDeployment } from "@/lib/deployment";
 import type { Database } from "@/lib/supabase/database";
 import { developmentProject, getAuthSettings } from "@/lib/supabase/server-config";
 import { checkoutCallbackPath, checkoutReturnPath, livePaymentReferencePattern, paymentReferencePattern, type PaymentMode, type PaymentStatus, type MembershipPayment } from "./model";
-import { initializePaystack, liveSecretPattern, matchesPayment, paystackCheckoutPattern, testSecretPattern, verifyPaystack, webhookSecretPattern } from "./paystack";
+import { initializePaystack, liveApiKeyPattern, liveSecretPattern, matchesPayment, paystackCheckoutPattern, testSecretPattern, verifyPaystack, webhookSecretPattern } from "./paystack";
 
 function liveEnvironment() {
   const settings = getAuthSettings();
@@ -39,7 +39,8 @@ function settingsFor(mode: PaymentMode, auth: ReturnType<typeof getAuthSettings>
   const key = (mode === "live" ? process.env.PAYSTACK_LIVE_SECRET_KEY : process.env.PAYSTACK_TEST_SECRET_KEY)?.trim();
   const webhookSecret = (mode === "live" ? process.env.PAYSTACK_LIVE_WEBHOOK_SECRET : process.env.PAYSTACK_TEST_WEBHOOK_SECRET)?.trim() || undefined;
   const serviceKey = process.env.SUPABASE_SECRET_KEY?.trim();
-  if (!auth || !key || !(mode === "live" ? liveSecretPattern : testSecretPattern).test(key) || !serviceKey || !/^sb_secret_[A-Za-z0-9_-]+$/.test(serviceKey) ||
+  if (!auth || !key || !(mode === "live" ? liveApiKeyPattern : testSecretPattern).test(key) || !serviceKey || !/^sb_secret_[A-Za-z0-9_-]+$/.test(serviceKey) ||
+      (mode === "live" && !liveSecretPattern.test(key) && !webhookSecret) ||
       (webhookSecret && !webhookSecretPattern.test(webhookSecret))) return null;
   const db = createClient<Database>(auth.url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

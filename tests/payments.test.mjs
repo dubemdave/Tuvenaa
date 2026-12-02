@@ -224,6 +224,36 @@ test("live webhook uses only the production ledger and rejects a test-mode verif
   }
 });
 
+test("restricted live credentials require dedicated webhook signing and keep checkout closed", async () => {
+  const restrictedKey = "rk_live_fixture";
+  const reference = payment.reference.replace("TVN-T-", "TVN-L-");
+  const raw = JSON.stringify({ event: "charge.success", data: { reference } });
+  const closedEnvironment = {
+    ...liveEnvironment, PAYSTACK_LIVE_SECRET_KEY: restrictedKey, TUVENAA_PAYSTACK_LIVE_CHECKOUT_ENABLED: "false",
+  };
+  const { load } = fixture(async (url, options) => {
+    assert.equal(url, `https://api.paystack.co/transaction/verify/${reference}`);
+    assert.equal(options.headers.Authorization, `Bearer ${restrictedKey}`);
+    return jsonResponse({
+      ...paystackRecord, reference, domain: "live",
+      metadata: { ...paystackRecord.metadata, purpose: "tuvenaa_live_premium_membership" },
+    });
+  }, { auth: liveAuth, environment: closedEnvironment, row: { ...payment, reference } });
+  const server = load("src/lib/payments/server.ts");
+  assert.equal(await server.canStartCheckout(server.paymentSettings()), false);
+  const endpoint = load("src/app/api/paystack/webhook/route.ts");
+  const request = (headers) => new Request(`${liveAuth.origin}/api/paystack/webhook`, { method: "POST", headers, body: raw });
+  assert.equal((await endpoint.POST(request({
+    "x-paystack-signature": createHmac("sha512", restrictedKey).update(raw).digest("hex"),
+  }))).status, 401);
+  assert.equal((await endpoint.POST(request(webhookHeaders(raw)))).status, 200);
+
+  const missingSecret = fixture(undefined, {
+    auth: liveAuth, environment: { ...closedEnvironment, PAYSTACK_LIVE_WEBHOOK_SECRET: "" },
+  });
+  assert.equal(missingSecret.load("src/lib/payments/server.ts").paymentSettings(), null);
+});
+
 test("payment returns accept agreeing Paystack references and reject conflicting or wrong-mode values", () => {
   const { load } = fixture(async () => { throw new Error("No network call expected"); });
   const { livePaymentReferencePattern, paymentReferencePattern, readPaymentReference } = load("src/lib/payments/model.ts");

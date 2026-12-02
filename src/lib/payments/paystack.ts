@@ -5,6 +5,7 @@ const api = "https://api.paystack.co";
 export const paystackCheckoutPattern = /^https:\/\/checkout\.paystack\.com\/[A-Za-z0-9_-]+$/;
 export const testSecretPattern = /^sk_test_[A-Za-z0-9]+$/;
 export const liveSecretPattern = /^sk_live_[A-Za-z0-9]+$/;
+export const liveApiKeyPattern = /^(?:sk|rk)_live_[A-Za-z0-9]+$/;
 export const webhookSecretPattern = /^whsec_[A-Za-z0-9_-]+$/;
 export const paymentPurpose = "tuvenaa_test_premium_membership";
 const purposes = { test: paymentPurpose, live: "tuvenaa_live_premium_membership" };
@@ -19,7 +20,7 @@ export function paymentJson(value: string): unknown {
 }
 
 async function requestPaystack(key: string, mode: PaymentMode, path: string, body?: Record<string, unknown>) {
-  if (!(mode === "live" ? liveSecretPattern : testSecretPattern).test(key)) return null;
+  if (!(mode === "live" ? liveApiKeyPattern : testSecretPattern).test(key)) return null;
   try {
     const response = await fetch(api + path, {
       method: body ? "POST" : "GET",
