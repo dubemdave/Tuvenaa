@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "node scripts/paystack-live-preflight.mjs && npm run build"
   publish = ".next"
 
 [build.environment]
